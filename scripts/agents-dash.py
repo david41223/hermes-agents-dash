@@ -17,9 +17,15 @@ POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 # 'HH:MM:SS kind | text' — 'assistant'/'think' pad to a shorter column, so the
 # pipe can sit directly after the kind word with no space before it.
 LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
+
+def one_line(s, cap=200):
+    """Collapse a transcript blob to one capped preview line."""
+    s = re.sub(r"\s+", " ", s).strip()
+    return s if len(s) <= cap else s[:cap].rstrip() + "…"
 def parse_log(path):
-    """Read one transcript; count tool calls and results."""
+    """Read one transcript; count tool calls and results, keep the last line said."""
     tools = results = 0
+    last = ""
     try:
         f = open(path, "r", errors="replace")
     except OSError:
@@ -34,7 +40,9 @@ def parse_log(path):
                 tools += 1
             elif kind == "result":
                 results += 1
-    return dict(tools=tools, results=results, last="")
+            elif kind in ("assistant", "think"):
+                last = one_line(txt)
+    return dict(tools=tools, results=results, last=last)
 
 def scan():
     runs = []
@@ -54,7 +62,8 @@ def scan():
             tasks.append({"id": t.get("index"),
                           "status": t.get("status", "running"),
                           "goal": t.get("goal", ""), "log": log,
-                          "tools": info["tools"], "results": info["results"]})
+                          "tools": info["tools"], "results": info["results"],
+                          "last": info["last"]})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
                      "running": sum(1 for x in tasks if x["status"] == "running"),
                      "tasks": tasks})
