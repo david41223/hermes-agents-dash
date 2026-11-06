@@ -6,12 +6,35 @@ dashboard has something to point at.
 
 usage: agents-dash.py [out.json] [poll_secs]
 """
-import json, os, sys, time, glob
+import json, os, re, sys, time, glob
 
 LIVE = os.path.join(os.path.expanduser("~/.hermes"), "cache", "delegation", "live")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.json")
 POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+
+
+# 'HH:MM:SS kind | text' — 'assistant'/'think' pad to a shorter column, so the
+# pipe can sit directly after the kind word with no space before it.
+LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
+def parse_log(path):
+    """Read one transcript; count tool calls and results."""
+    tools = results = 0
+    try:
+        f = open(path, "r", errors="replace")
+    except OSError:
+        return dict(tools=0, results=0, last="")
+    with f:
+        for raw in f:
+            m = LINE_RE.match(raw.rstrip("\n"))
+            if not m:
+                continue  # header block, blank lines
+            hh, mm, ss, kind, txt = m.groups()
+            if kind == "tool":
+                tools += 1
+            elif kind == "result":
+                results += 1
+    return dict(tools=tools, results=results, last="")
 
 def scan():
     runs = []
@@ -27,9 +50,11 @@ def scan():
                 # the gateway writes absolute paths; a relative log is taken
                 # against the manifest's dir so sample fixtures stay portable
                 log = os.path.join(os.path.dirname(mf), log)
+            info = parse_log(log)
             tasks.append({"id": t.get("index"),
                           "status": t.get("status", "running"),
-                          "goal": t.get("goal", ""), "log": log})
+                          "goal": t.get("goal", ""), "log": log,
+                          "tools": info["tools"], "results": info["results"]})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
                      "running": sum(1 for x in tasks if x["status"] == "running"),
                      "tasks": tasks})
