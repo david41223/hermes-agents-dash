@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""agents-dash: read the delegation gateway's live dir and write agents-state.json.
+
+v1: manifests only, no transcript parsing yet — just statuses per task so the
+dashboard has something to point at.
+
+usage: agents-dash.py [out.json] [poll_secs]
+"""
+import json, os, sys, time, glob
+
+LIVE = os.path.join(os.path.expanduser("~/.hermes"), "cache", "delegation", "live")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.json")
+POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+
+def scan():
+    runs = []
+    for mf in sorted(glob.glob(os.path.join(LIVE, "deleg_*", "manifest.json"))):
+        try:
+            man = json.load(open(mf))
+        except (OSError, json.JSONDecodeError):
+            continue
+        tasks = []
+        for t in man.get("tasks", []):
+            tasks.append({"id": t.get("index"),
+                          "status": t.get("status", "running"),
+                          "goal": t.get("goal", "")})
+        runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
+                     "running": sum(1 for x in tasks if x["status"] == "running"),
+                     "tasks": tasks})
+    return runs
+
+def write(state):
+    d = os.path.dirname(OUT)
+    if d:
+        os.makedirs(d, exist_ok=True)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f)
+    os.replace(tmp, OUT)
+
+def main():
+    while True:
+        runs = scan()
+        any_run = any(r["running"] for r in runs)
+        write({"updated": int(time.time()), "running": any_run, "units": runs})
+        if not any_run:
+            break
+        time.sleep(POLL)
+
+if __name__ == "__main__":
+    main()
