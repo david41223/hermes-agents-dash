@@ -22,9 +22,14 @@ def scan():
             continue
         tasks = []
         for t in man.get("tasks", []):
+            log = t.get("log", "")
+            if log and not os.path.isabs(log):
+                # the gateway writes absolute paths; a relative log is taken
+                # against the manifest's dir so sample fixtures stay portable
+                log = os.path.join(os.path.dirname(mf), log)
             tasks.append({"id": t.get("index"),
                           "status": t.get("status", "running"),
-                          "goal": t.get("goal", "")})
+                          "goal": t.get("goal", ""), "log": log})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
                      "running": sum(1 for x in tasks if x["status"] == "running"),
                      "tasks": tasks})
