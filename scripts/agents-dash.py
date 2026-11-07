@@ -99,12 +99,17 @@ def scan():
             status = t.get("status", "running")
             if info["final"] in ("failed", "completed"):
                 status = info["final"]  # trust the transcript over a stale manifest
+            age = None
+            try:
+                age = int(time.time() - os.path.getmtime(log))
+            except OSError:
+                pass
             tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
                           "name": short_name(goal, t.get("index", 0)),
                           "status": status,
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
-                          "last": info["last"]})
+                          "last": info["last"], "age": age})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
                      "running": sum(1 for x in tasks if x["status"] == "running"),
                      "tasks": tasks})
