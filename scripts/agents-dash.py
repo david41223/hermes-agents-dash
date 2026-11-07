@@ -27,6 +27,8 @@ ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
 # pipe can sit directly after the kind word with no space before it.
 LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
 
+STATUS_RE = re.compile(r"status=(\w+)")
+
 def one_line(s, cap=200):
     """Collapse a transcript blob to one capped preview line."""
     s = re.sub(r"\s+", " ", s).strip()
@@ -49,13 +51,15 @@ def label(goal: str, idx: int) -> str:
     return best or "task-" + str(idx)
 
 def parse_log(path):
-    """Read one transcript; count tool calls and results, keep the last line said."""
+    """Read one transcript; count tool calls and results, keep the last line said,
+    honour a final status line."""
     tools = results = 0
     last = ""
+    final = None
     try:
         f = open(path, "r", errors="replace")
     except OSError:
-        return dict(tools=0, results=0, last="")
+        return dict(tools=0, results=0, final=None, last="")
     with f:
         for raw in f:
             m = LINE_RE.match(raw.rstrip("\n"))
@@ -68,7 +72,13 @@ def parse_log(path):
                 results += 1
             elif kind in ("assistant", "think"):
                 last = one_line(txt)
-    return dict(tools=tools, results=results, last=last)
+            elif kind == "final":
+                # gateway writes 'final | status=failed …' when a child dies
+                # (e.g. 429) without ever updating the manifest status
+                sm = STATUS_RE.search(txt)
+                if sm:
+                    final = sm.group(1)
+    return dict(tools=tools, results=results, final=final, last=last)
 
 def scan():
     runs = []
@@ -86,9 +96,12 @@ def scan():
                 log = os.path.join(os.path.dirname(mf), log)
             info = parse_log(log)
             goal = t.get("goal", "")
+            status = t.get("status", "running")
+            if info["final"] in ("failed", "completed"):
+                status = info["final"]  # trust the transcript over a stale manifest
             tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
                           "name": short_name(goal, t.get("index", 0)),
-                          "status": t.get("status", "running"),
+                          "status": status,
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
                           "last": info["last"]})
