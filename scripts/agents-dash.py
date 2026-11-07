@@ -14,6 +14,15 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.jso
 POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 
 
+ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
+    # match the task's verb/object (what it does) before incidental nouns (what it touches)
+    (("qa", "read-only", "review", "audit"), "reviewer"),
+    (("test", "evaluate", "persona", "reader", "usability"), "tester"),
+    (("copy", "rewrite", "prose", "voice", "writer"), "writer"),
+    (("design", "layout", "css", "theme"), "designer"),
+    (("code", "implement", "patch", "fix"), "coder"),
+]
+
 # 'HH:MM:SS kind | text' — 'assistant'/'think' pad to a shorter column, so the
 # pipe can sit directly after the kind word with no space before it.
 LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
@@ -22,6 +31,16 @@ def one_line(s, cap=200):
     """Collapse a transcript blob to one capped preview line."""
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= cap else s[:cap].rstrip() + "…"
+def label(goal: str, idx: int) -> str:
+    """Score each role's keyword hits (word-boundary; /preview/ must not match 'review')."""
+    g = goal.lower()
+    best, best_n = None, 0
+    for keys, name in ROLE:
+        n = sum(1 for k in keys if re.search(r"\b" + re.escape(k) + r"\b", g))
+        if n > best_n:
+            best, best_n = name, n
+    return best or "task-" + str(idx)
+
 def parse_log(path):
     """Read one transcript; count tool calls and results, keep the last line said."""
     tools = results = 0
@@ -59,9 +78,10 @@ def scan():
                 # against the manifest's dir so sample fixtures stay portable
                 log = os.path.join(os.path.dirname(mf), log)
             info = parse_log(log)
-            tasks.append({"id": t.get("index"),
+            goal = t.get("goal", "")
+            tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
                           "status": t.get("status", "running"),
-                          "goal": t.get("goal", ""), "log": log,
+                          "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
                           "last": info["last"]})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
