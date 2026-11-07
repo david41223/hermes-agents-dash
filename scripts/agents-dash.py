@@ -82,6 +82,7 @@ def parse_log(path):
 
 def scan():
     runs = []
+    now = time.time()
     for mf in sorted(glob.glob(os.path.join(LIVE, "deleg_*", "manifest.json"))):
         try:
             man = json.load(open(mf))
@@ -104,12 +105,17 @@ def scan():
                 age = int(time.time() - os.path.getmtime(log))
             except OSError:
                 pass
+            elapsed = None  # manifest 'started' carries a full date, so we can do real math
+            try:
+                elapsed = max(0, int(now - time.mktime(time.strptime(man.get("started", ""), "%Y-%m-%d %H:%M:%S"))))
+            except (ValueError, TypeError, OverflowError):
+                pass
             tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
                           "name": short_name(goal, t.get("index", 0)),
                           "status": status,
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
-                          "last": info["last"], "age": age})
+                          "last": info["last"], "age": age, "elapsed": elapsed})
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
                      "running": sum(1 for x in tasks if x["status"] == "running"),
                      "tasks": tasks})
