@@ -116,9 +116,15 @@ def scan():
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
                           "last": info["last"], "age": age, "elapsed": elapsed})
+        running = sum(1 for x in tasks if x["status"] == "running")
+        # prune the board: keep a card only while it moves, or up to ~30 min after
+        # it finished; a "running" card whose log is that old is from a dead session
+        fresh = [x for x in tasks if x["age"] is not None and x["age"] < 1800]
+        if not fresh:
+            continue
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
-                     "running": sum(1 for x in tasks if x["status"] == "running"),
-                     "tasks": tasks})
+                     "running": sum(1 for x in fresh if x["status"] == "running"),
+                     "hidden": len(tasks) - len(fresh), "tasks": fresh})
     return runs
 
 def write(state):
