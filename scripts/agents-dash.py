@@ -31,6 +31,13 @@ def one_line(s, cap=200):
     """Collapse a transcript blob to one capped preview line."""
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= cap else s[:cap].rstrip() + "…"
+def short_name(goal: str, idx: int) -> str:
+    """Card title = the real task, not the role word: strip the '<role> [..] task:'
+    prefix and keep the first sentence."""
+    g = re.sub(r"^\s*(?:[\w/-]+\s+)*?task:\s*", "", goal.strip(), flags=re.I)
+    g = re.split(r"(?<=[.!?])\s+", g, maxsplit=1)[0].strip()
+    return g or "task-" + str(idx)
+
 def label(goal: str, idx: int) -> str:
     """Score each role's keyword hits (word-boundary; /preview/ must not match 'review')."""
     g = goal.lower()
@@ -80,6 +87,7 @@ def scan():
             info = parse_log(log)
             goal = t.get("goal", "")
             tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
+                          "name": short_name(goal, t.get("index", 0)),
                           "status": t.get("status", "running"),
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"],
