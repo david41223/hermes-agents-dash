@@ -32,6 +32,8 @@ RESULT_RE = re.compile(r"^(\S+)\s+(ok|ERROR|error)\s+([\d.]+)s(?:\s|:|$)(.*)$", 
 
 STATUS_RE = re.compile(r"status=(\w+)")
 
+SUMMARY_RE = re.compile(r"summary:\s*(.*)", re.S)
+
 def one_line(s, cap=200):
     """Collapse a transcript blob to one capped preview line."""
     s = re.sub(r"\s+", " ", s).strip()
@@ -55,7 +57,7 @@ def label(goal: str, idx: int) -> str:
 
 def parse_log(path):
     """Read one transcript; return counters, final status and an event feed of
-    tool calls and results."""
+    every kind line."""
     tools = results = fails = 0
     events = []  # {i,t,k,tool?,label,ok?,dur?} oldest first
     final = None
@@ -70,7 +72,8 @@ def parse_log(path):
             if not m:
                 continue  # header block, blank lines
             hh, mm, ss, kind, txt = m.groups()
-            ev = {"i": len(events), "t": f"{hh}:{mm}:{ss}", "k": kind, "label": ""}
+            ev = {"i": len(events), "t": f"{hh}:{mm}:{ss}", "k": kind,
+                  "label": ""}
             if kind == "tool":
                 tm = TOOL_RE.match(txt)
                 if tm:
@@ -78,7 +81,6 @@ def parse_log(path):
                 else:
                     ev["label"] = one_line(txt)
                 tools += 1
-                events.append(ev)
             elif kind == "result":
                 rm = RESULT_RE.match(txt)
                 if rm:
@@ -86,18 +88,30 @@ def parse_log(path):
                     ev["ok"] = rm.group(2) == "ok"
                     if not ev["ok"]:
                         fails += 1
-                    if not ev["label"]:
-                        ev["label"] = "ok" if ev.get("ok") else "error"
                 results += 1
-                events.append(ev)
             elif kind in ("assistant", "think"):
-                last = one_line(txt)
+                ev["k"] = "say" if kind == "assistant" else "think"
+                ev["label"] = one_line(txt)
+                last = ev["label"]
+            elif kind == "user":
+                ev["label"] = one_line(txt, 240)  # the kickoff line (goal + context)
             elif kind == "final":
                 # gateway writes 'final | status=failed …' when a child dies
                 # (e.g. 429) without ever updating the manifest status
                 sm = STATUS_RE.search(txt)
                 if sm:
                     final = sm.group(1)
+                gm = SUMMARY_RE.search(txt)
+                ev["label"] = one_line(gm.group(1) if gm else txt)
+                ev["k"] = "final"
+            elif kind in ("done", "finish", "summary"):
+                ev["label"] = one_line(txt)
+            elif kind == "start":
+                events.append(ev)  # thin marker; goal panel shows the text anyway
+                continue
+            if not ev["label"] and ev["k"] == "result":
+                ev["label"] = "ok" if ev.get("ok") else "error"
+            events.append(ev)
     return dict(tools=tools, results=results, fails=fails, final=final,
                 last=last, events=list(reversed(events)))
 
