@@ -27,6 +27,9 @@ ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
 # pipe can sit directly after the kind word with no space before it.
 LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
 
+TOOL_RE = re.compile(r"^->\s*([A-Za-z0-9_./-]+)\((.*)\)\s*$", re.S)
+RESULT_RE = re.compile(r"^(\S+)\s+(ok|ERROR|error)\s+([\d.]+)s(?:\s|:|$)(.*)$", re.S)
+
 STATUS_RE = re.compile(r"status=(\w+)")
 
 def one_line(s, cap=200):
@@ -51,25 +54,42 @@ def label(goal: str, idx: int) -> str:
     return best or "task-" + str(idx)
 
 def parse_log(path):
-    """Read one transcript; count tool calls and results, keep the last line said,
-    honour a final status line."""
-    tools = results = 0
-    last = ""
+    """Read one transcript; return counters, final status and an event feed of
+    tool calls and results."""
+    tools = results = fails = 0
+    events = []  # {i,t,k,tool?,label,ok?,dur?} oldest first
     final = None
+    last = ""
     try:
         f = open(path, "r", errors="replace")
     except OSError:
-        return dict(tools=0, results=0, final=None, last="")
+        return dict(tools=0, results=0, fails=0, final=None, last="", events=[])
     with f:
         for raw in f:
             m = LINE_RE.match(raw.rstrip("\n"))
             if not m:
                 continue  # header block, blank lines
             hh, mm, ss, kind, txt = m.groups()
+            ev = {"i": len(events), "t": f"{hh}:{mm}:{ss}", "k": kind, "label": ""}
             if kind == "tool":
+                tm = TOOL_RE.match(txt)
+                if tm:
+                    ev["k"], ev["tool"], ev["label"] = "tool", tm.group(1), one_line(tm.group(2))
+                else:
+                    ev["label"] = one_line(txt)
                 tools += 1
+                events.append(ev)
             elif kind == "result":
+                rm = RESULT_RE.match(txt)
+                if rm:
+                    ev["k"], ev["tool"], ev["dur"] = "result", rm.group(1), float(rm.group(3))
+                    ev["ok"] = rm.group(2) == "ok"
+                    if not ev["ok"]:
+                        fails += 1
+                    if not ev["label"]:
+                        ev["label"] = "ok" if ev.get("ok") else "error"
                 results += 1
+                events.append(ev)
             elif kind in ("assistant", "think"):
                 last = one_line(txt)
             elif kind == "final":
@@ -78,7 +98,8 @@ def parse_log(path):
                 sm = STATUS_RE.search(txt)
                 if sm:
                     final = sm.group(1)
-    return dict(tools=tools, results=results, final=final, last=last)
+    return dict(tools=tools, results=results, fails=fails, final=final,
+                last=last, events=list(reversed(events)))
 
 def scan():
     runs = []
@@ -114,8 +135,9 @@ def scan():
                           "name": short_name(goal, t.get("index", 0)),
                           "status": status,
                           "goal": goal, "log": log,
-                          "tools": info["tools"], "results": info["results"],
-                          "last": info["last"], "age": age, "elapsed": elapsed})
+                          "tools": info["tools"], "results": info["results"], "fails": info["fails"],
+                          "last": info["last"], "age": age, "elapsed": elapsed,
+                          "events": info["events"]})
         running = sum(1 for x in tasks if x["status"] == "running")
         # prune the board: keep a card only while it moves, or up to ~30 min after
         # it finished; a "running" card whose log is that old is from a dead session
