@@ -16,6 +16,8 @@ POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 
 EVENT_CAP = 40      # events kept per task in the state file
 TEXT_CAP = 400      # preview cap inside the events array only
+BUCKET_S = 30       # chart bucket width (seconds)
+BUCKETS = 20        # chart window: 20 * 30s = last 10 min
 
 ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
     # match the task's verb/object (what it does) before incidental nouns (what it touches)
@@ -59,7 +61,7 @@ def label(goal: str, idx: int) -> str:
     return best or "task-" + str(idx)
 
 def parse_log(path):
-    """Read one transcript; return counters, final status and the event feed."""
+    """Read one transcript; return counters, final status, event feed, chart buckets."""
     tools = results = fails = 0
     events = []  # {i,t,k,tool?,label,ok?,dur?,e(epoch)} oldest first
     final = None
@@ -68,7 +70,7 @@ def parse_log(path):
         f = open(path, "r", errors="replace")
     except OSError:
         return dict(tools=0, results=0, fails=0, final=None, last="",
-                    events=[])
+                    events=[], buckets=[0] * BUCKETS)
     with f:
         for raw in f:
             m = LINE_RE.match(raw.rstrip("\n"))
@@ -120,6 +122,17 @@ def parse_log(path):
                 ev["label"] = "ok" if ev.get("ok") else "error"
             events.append(ev)
 
+    # chart: tool calls per BUCKET_S window covering the last BUCKETS of them
+    buckets = [0] * BUCKETS
+    if events:
+        end = events[-1]["e"]
+        for ev in events:
+            if ev["k"] != "tool":
+                continue
+            back = (end - ev["e"]) // BUCKET_S
+            if 0 <= back < BUCKETS:
+                buckets[BUCKETS - 1 - int(back)] += 1
+
     # 'last': readable one-liner for the card, from the newest say/think/tool/final event.
     last = ""
     for ev in reversed(events):
@@ -131,7 +144,7 @@ def parse_log(path):
             break
     return dict(tools=tools, results=results, fails=fails, final=final,
                 last=re.sub(r"\s+", " ", last).strip(),
-                events=list(reversed(events[-EVENT_CAP:])))
+                events=list(reversed(events[-EVENT_CAP:])), buckets=buckets)
 
 def scan():
     runs = []
@@ -169,7 +182,8 @@ def scan():
                           "goal": goal, "log": log,
                           "tools": info["tools"], "results": info["results"], "fails": info["fails"],
                           "last": info["last"], "age": age, "elapsed": elapsed,
-                          "events": info["events"]})
+                          "events": info["events"],
+                          "buckets": info["buckets"], "bucket_s": BUCKET_S})
         running = sum(1 for x in tasks if x["status"] == "running")
         # prune the board: keep a card only while it moves, or up to ~30 min after
         # it finished; a "running" card whose log is that old is from a dead session
