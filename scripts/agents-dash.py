@@ -14,6 +14,9 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.jso
 POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 
 
+EVENT_CAP = 40      # events kept per task in the state file
+TEXT_CAP = 400      # preview cap inside the events array only
+
 ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
     # match the task's verb/object (what it does) before incidental nouns (what it touches)
     (("qa", "read-only", "review", "audit"), "reviewer"),
@@ -34,8 +37,8 @@ STATUS_RE = re.compile(r"status=(\w+)")
 
 SUMMARY_RE = re.compile(r"summary:\s*(.*)", re.S)
 
-def one_line(s, cap=200):
-    """Collapse a transcript blob to one capped preview line."""
+def one_line(s, cap=TEXT_CAP):
+    """Collapse a transcript blob to one capped preview line (events only)."""
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= cap else s[:cap].rstrip() + "…"
 def short_name(goal: str, idx: int) -> str:
@@ -113,7 +116,7 @@ def parse_log(path):
                 ev["label"] = "ok" if ev.get("ok") else "error"
             events.append(ev)
     return dict(tools=tools, results=results, fails=fails, final=final,
-                last=last, events=list(reversed(events)))
+                last=last, events=list(reversed(events[-EVENT_CAP:])))
 
 def scan():
     runs = []
