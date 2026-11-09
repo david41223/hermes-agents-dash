@@ -59,24 +59,29 @@ def label(goal: str, idx: int) -> str:
     return best or "task-" + str(idx)
 
 def parse_log(path):
-    """Read one transcript; return counters, final status and an event feed of
-    every kind line."""
+    """Read one transcript; return counters, final status and the event feed."""
     tools = results = fails = 0
-    events = []  # {i,t,k,tool?,label,ok?,dur?} oldest first
+    events = []  # {i,t,k,tool?,label,ok?,dur?,e(epoch)} oldest first
     final = None
-    last = ""
+    epoch_prev, day = None, 0
     try:
         f = open(path, "r", errors="replace")
     except OSError:
-        return dict(tools=0, results=0, fails=0, final=None, last="", events=[])
+        return dict(tools=0, results=0, fails=0, final=None, last="",
+                    events=[])
     with f:
         for raw in f:
             m = LINE_RE.match(raw.rstrip("\n"))
             if not m:
                 continue  # header block, blank lines
             hh, mm, ss, kind, txt = m.groups()
+            sec = int(hh) * 3600 + int(mm) * 60 + int(ss)
+            if epoch_prev is not None and sec < epoch_prev - 43200:
+                day += 86400  # crossed midnight; keep epochs monotone
+            epoch_prev = sec
+            epoch = sec + day
             ev = {"i": len(events), "t": f"{hh}:{mm}:{ss}", "k": kind,
-                  "label": ""}
+                  "label": "", "e": epoch}
             if kind == "tool":
                 tm = TOOL_RE.match(txt)
                 if tm:
@@ -95,7 +100,6 @@ def parse_log(path):
             elif kind in ("assistant", "think"):
                 ev["k"] = "say" if kind == "assistant" else "think"
                 ev["label"] = one_line(txt)
-                last = ev["label"]
             elif kind == "user":
                 ev["label"] = one_line(txt, 240)  # the kickoff line (goal + context)
             elif kind == "final":
@@ -115,8 +119,19 @@ def parse_log(path):
             if not ev["label"] and ev["k"] == "result":
                 ev["label"] = "ok" if ev.get("ok") else "error"
             events.append(ev)
+
+    # 'last': readable one-liner for the card, from the newest say/think/tool/final event.
+    last = ""
+    for ev in reversed(events):
+        if ev["k"] in ("say", "think", "final") and ev["label"]:
+            last = ev["label"]
+            break
+        if ev["k"] == "tool":
+            last = "-> " + ev.get("tool", "") + "(" + ev["label"] + ")"
+            break
     return dict(tools=tools, results=results, fails=fails, final=final,
-                last=last, events=list(reversed(events[-EVENT_CAP:])))
+                last=re.sub(r"\s+", " ", last).strip(),
+                events=list(reversed(events[-EVENT_CAP:])))
 
 def scan():
     runs = []
