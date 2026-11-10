@@ -45,7 +45,7 @@ def one_line(s, cap=TEXT_CAP):
     return s if len(s) <= cap else s[:cap].rstrip() + "…"
 def short_name(goal: str, idx: int) -> str:
     """Card title = the real task, not the role word: strip the '<role> [..] task:'
-    prefix and keep the first sentence."""
+    prefix and keep the first sentence, in full. The card wraps it; no clamping."""
     g = re.sub(r"^\s*(?:[\w/-]+\s+)*?task:\s*", "", goal.strip(), flags=re.I)
     g = re.split(r"(?<=[.!?])\s+", g, maxsplit=1)[0].strip()
     return g or "task-" + str(idx)
@@ -134,6 +134,7 @@ def parse_log(path):
                 buckets[BUCKETS - 1 - int(back)] += 1
 
     # 'last': readable one-liner for the card, from the newest say/think/tool/final event.
+    # Not capped by us (the transcript writer caps long content itself).
     last = ""
     for ev in reversed(events):
         if ev["k"] in ("say", "think", "final") and ev["label"]:
@@ -164,7 +165,6 @@ def scan():
                 # against the manifest's dir so sample fixtures stay portable
                 log = os.path.join(os.path.dirname(mf), log)
             info = parse_log(log)
-            goal = t.get("goal", "")
             status = t.get("status", "running")
             if info["final"] in ("failed", "completed"):
                 status = info["final"]  # trust the transcript over a stale manifest
@@ -191,14 +191,20 @@ def scan():
                 log_url = f"logs/{os.path.basename(dst)}"
             except OSError:
                 pass
-            tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
-                          "name": short_name(goal, t.get("index", 0)),
-                          "status": status,
-                          "goal": goal, "log": log_url,
-                          "tools": info["tools"], "results": info["results"], "fails": info["fails"],
-                          "last": info["last"], "age": age, "elapsed": elapsed,
-                          "events": info["events"],
-                          "buckets": info["buckets"], "bucket_s": BUCKET_S})
+            goal = t.get("goal", "")
+            tasks.append({
+                "id": t.get("index"),
+                "label": label(goal, t.get("index", 0)),
+                "name": short_name(goal, t.get("index", 0)),  # full first sentence; UI wraps
+                "status": status,
+                "tools": info["tools"], "results": info["results"], "fails": info["fails"],
+                "age": age, "elapsed": elapsed, "log": log_url,
+                "goal": goal,          # full text, no clamp
+                "last": info["last"],  # full text, no clamp
+                "events": info["events"],
+                "buckets": info["buckets"],
+                "bucket_s": BUCKET_S,
+            })
         running = sum(1 for x in tasks if x["status"] == "running")
         # prune the board: keep a card only while it moves, or up to ~30 min after
         # it finished; a "running" card whose log is that old is from a dead session
