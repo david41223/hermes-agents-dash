@@ -1,10 +1,30 @@
 #!/usr/bin/env python3
-"""agents-dash: read the delegation gateway's live dir and write agents-state.json.
+"""agents-dash: bridge Hermes delegation live-logs -> JSON for the dashboard.
 
-v1: manifests only, no transcript parsing yet — just statuses per task so the
-dashboard has something to point at.
+Parses the delegation gateway's live dir — default
+$HERMES_HOME/cache/delegation/live/deleg_*/ (manifest.json + task-N.log),
+with HERMES_HOME defaulting to ~/.hermes — and writes agents-state.json
+into the path given as argv[1] (default: agents-state.json next to this
+script; which must be served over local HTTP so the dashboard can fetch
+it). Loops until every task in every manifest is finished (status !=
+running) and stays quiet after.
 
-usage: agents-dash.py [out.json] [poll_secs]
+usage: agents-dash.py [out.json] [poll_secs] [forever|once] [--live-dir DIR]
+  forever  keep serving after all tasks finish (dashboard UX)
+  once     write a single snapshot and exit (the instant demo; also skips
+           the age filter, since a fixture snapshot is the whole point)
+  --live-dir DIR   read transcripts from DIR instead of the default
+
+Per task it emits full (untruncated) name/goal/last text, counters, the last
+~40 parsed transcript events and 30s tool-call buckets for the modal chart.
+Transcript timestamps have no date ("HH:MM:SS kind | content"); for bucketing
+we only need relative time, so events get a monotone pseudo-epoch: seconds
+since midnight, rolling forward a day whenever a timestamp goes backwards
+(a transcript crossing midnight).
+
+Bounded by design: last EVENT_CAP events, text previews capped, one fixed
+window of BUCKETS bars. The goal/name/last fields are NOT capped — the card
+and modal wrap them.
 """
 import json, os, re, sys, time, glob
 
@@ -31,7 +51,6 @@ MODES = _args[2:]
 FOREVER = "forever" in MODES  # keep serving after all tasks finish (dashboard UX)
 ONCE = "once" in MODES        # single snapshot, then exit (instant demo)
 
-
 EVENT_CAP = 40      # events kept per task in the state file
 TEXT_CAP = 400      # preview cap inside the events array only
 BUCKET_S = 30       # chart bucket width (seconds)
@@ -49,18 +68,16 @@ ROLE = [  # keyword -> short label; FIRST match wins, so order matters:
 # 'HH:MM:SS kind | text' — 'assistant'/'think' pad to a shorter column, so the
 # pipe can sit directly after the kind word with no space before it.
 LINE_RE = re.compile(r"^(\d\d):(\d\d):(\d\d) ([a-z]+)\s*\| ?(.*)$")
-
 TOOL_RE = re.compile(r"^->\s*([A-Za-z0-9_./-]+)\((.*)\)\s*$", re.S)
 RESULT_RE = re.compile(r"^(\S+)\s+(ok|ERROR|error)\s+([\d.]+)s(?:\s|:|$)(.*)$", re.S)
-
 STATUS_RE = re.compile(r"status=(\w+)")
-
 SUMMARY_RE = re.compile(r"summary:\s*(.*)", re.S)
 
 def one_line(s, cap=TEXT_CAP):
     """Collapse a transcript blob to one capped preview line (events only)."""
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= cap else s[:cap].rstrip() + "…"
+
 def short_name(goal: str, idx: int) -> str:
     """Card title = the real task, not the role word: strip the '<role> [..] task:'
     prefix and keep the first sentence, in full. The card wraps it; no clamping."""
