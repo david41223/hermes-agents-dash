@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.json")
 POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 FOREVER = "forever" in sys.argv[3:]  # keep serving after all tasks finish (dashboard UX)
+ONCE = "once" in sys.argv[3:]      # single snapshot, then exit (instant demo)
 
 
 EVENT_CAP = 40      # events kept per task in the state file
@@ -209,7 +210,8 @@ def scan():
         running = sum(1 for x in tasks if x["status"] == "running")
         # prune the board: keep a card only while it moves, or up to ~30 min after
         # it finished; a "running" card whose log is that old is from a dead session
-        fresh = [x for x in tasks if x["age"] is not None and x["age"] < 1800]
+        # (a `once` snapshot skips the filter so fixture demos age gracefully)
+        fresh = tasks if ONCE else [x for x in tasks if x["age"] is not None and x["age"] < 1800]
         if not fresh:
             continue
         runs.append({"deleg": man.get("delegation_id", "?"), "started": man.get("started", ""),
@@ -232,6 +234,8 @@ def main():
         runs = scan()
         any_run = any(r["running"] for r in runs)
         write({"updated": int(time.time()), "running": any_run, "units": runs})
+        if ONCE:
+            break
         if not any_run:
             idle_ticks += 1
             if idle_ticks >= 60 and not FOREVER:  # keep serving ~60s after finish, unless forever
