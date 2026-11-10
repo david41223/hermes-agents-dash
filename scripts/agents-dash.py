@@ -8,12 +8,28 @@ usage: agents-dash.py [out.json] [poll_secs]
 """
 import json, os, re, sys, time, glob
 
-LIVE = os.path.join(os.path.expanduser("~/.hermes"), "cache", "delegation", "live")
+def _take_opt(args, name):
+    """Tiny flag parse: pull '--name value' out of args and return the value."""
+    if name in args:
+        i = args.index(name)
+        if i + 1 < len(args):
+            val = args[i + 1]
+            del args[i:i + 2]
+            return val
+    return None
+
+_args = sys.argv[1:]
+LIVE_OPT = _take_opt(_args, "--live-dir")
+# never hardcode anyone's home: an explicit --live-dir wins, then $HERMES_HOME,
+# then ~/.hermes
+HERMES_HOME = os.path.expanduser(os.environ.get("HERMES_HOME") or "~/.hermes")
+LIVE = os.path.expanduser(LIVE_OPT) if LIVE_OPT else os.path.join(HERMES_HOME, "cache", "delegation", "live")
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.json")
-POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
-FOREVER = "forever" in sys.argv[3:]  # keep serving after all tasks finish (dashboard UX)
-ONCE = "once" in sys.argv[3:]      # single snapshot, then exit (instant demo)
+OUT = _args[0] if len(_args) > 0 else os.path.join(HERE, "agents-state.json")
+POLL = float(_args[1]) if len(_args) > 1 else 1.0
+MODES = _args[2:]
+FOREVER = "forever" in MODES  # keep serving after all tasks finish (dashboard UX)
+ONCE = "once" in MODES        # single snapshot, then exit (instant demo)
 
 
 EVENT_CAP = 40      # events kept per task in the state file
