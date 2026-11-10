@@ -12,6 +12,7 @@ LIVE = os.path.join(os.path.expanduser("~/.hermes"), "cache", "delegation", "liv
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "agents-state.json")
 POLL = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+FOREVER = "forever" in sys.argv[3:]  # keep serving after all tasks finish (dashboard UX)
 
 
 EVENT_CAP = 40      # events kept per task in the state file
@@ -226,12 +227,17 @@ def write(state):
     os.replace(tmp, OUT)
 
 def main():
+    idle_ticks = 0
     while True:
         runs = scan()
         any_run = any(r["running"] for r in runs)
         write({"updated": int(time.time()), "running": any_run, "units": runs})
         if not any_run:
-            break
+            idle_ticks += 1
+            if idle_ticks >= 60 and not FOREVER:  # keep serving ~60s after finish, unless forever
+                break
+        else:
+            idle_ticks = 0
         time.sleep(POLL)
 
 if __name__ == "__main__":
