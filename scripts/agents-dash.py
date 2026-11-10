@@ -148,6 +148,8 @@ def parse_log(path):
 
 def scan():
     runs = []
+    logdir = os.path.join(os.path.dirname(os.path.abspath(OUT)), "logs")
+    os.makedirs(logdir, exist_ok=True)
     now = time.time()
     for mf in sorted(glob.glob(os.path.join(LIVE, "deleg_*", "manifest.json"))):
         try:
@@ -176,10 +178,23 @@ def scan():
                 elapsed = max(0, int(now - time.mktime(time.strptime(man.get("started", ""), "%Y-%m-%d %H:%M:%S"))))
             except (ValueError, TypeError, OverflowError):
                 pass
+            # expose the raw transcript for the dashboard modal's raw-log fallback (copy, not symlink)
+            log_url = None
+            try:
+                dst = os.path.join(logdir, f"{man.get('delegation_id','x')}-task{t.get('index',0)}.log")
+                if (not os.path.exists(dst)
+                        or os.path.getsize(log) != os.path.getsize(dst)
+                        or os.path.getmtime(log) > os.path.getmtime(dst) + 0.5):
+                    import shutil
+                    shutil.copyfile(log, dst + ".tmp")
+                    os.replace(dst + ".tmp", dst)
+                log_url = f"logs/{os.path.basename(dst)}"
+            except OSError:
+                pass
             tasks.append({"id": t.get("index"), "label": label(goal, t.get("index", 0)),
                           "name": short_name(goal, t.get("index", 0)),
                           "status": status,
-                          "goal": goal, "log": log,
+                          "goal": goal, "log": log_url,
                           "tools": info["tools"], "results": info["results"], "fails": info["fails"],
                           "last": info["last"], "age": age, "elapsed": elapsed,
                           "events": info["events"],
