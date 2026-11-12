@@ -57,6 +57,17 @@ main{padding:18px 28px 40px;max-width:1200px}
 .mrow.running .mstat{color:var(--run)}
 .mrow.done .mstat{color:var(--ok)}
 .mrow.failed .mstat{color:var(--err)}
+#mtl{list-style:none;display:flex;flex-direction:column}
+.ev{display:grid;grid-template-columns:60px 62px 1fr;gap:8px;font-family:var(--mono);font-size:11.5px;line-height:1.45;padding:3px 5px;border-radius:6px}
+.ev .ts{color:var(--faint)}
+.ev .kk{font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding-top:1px}
+.ev .tx{color:var(--soft);overflow-wrap:anywhere}
+.ev .tx i{font-style:normal;color:var(--faint)}
+.ev-tool .kk{color:var(--run)} .ev-tool .tx{color:var(--ink)}
+.ev-result .kk{color:var(--faint)}
+.ev-say .kk{color:var(--gold)} .ev-say .tx{color:var(--ink)}
+.ev-think .kk,.ev-think .tx{color:var(--faint)} .ev-think .tx{font-style:italic}
+.ev-final .kk{color:var(--ok)} .ev-user .kk{color:var(--gold)} .ev-start .kk{color:var(--ok)}
 #mclose{flex:none;background:#1d2330;border:1px solid #2a3448;color:var(--ink);padding:0 12px;height:28px;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
 #mclose:hover{background:var(--err);border-color:var(--err);color:#0b0e14}
 .mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
@@ -89,6 +100,7 @@ main{padding:18px 28px 40px;max-width:1200px}
         <p class="nowsay" id="mnow">—</p>
         <p class="nowtool" id="mtool">—</p>
       </section>
+<section class="panel"><h3>activity</h3><ol id="mtl"></ol></section>
     </div>
   </div>
 </div>
@@ -102,6 +114,30 @@ function fmtAge(s){ if(s==null) return '—'; if(s<60) return s+'s'; const m=Mat
 const tasksByKey = {};    // key -> latest task object seen in state
 let openKey = null;       // card whose modal is open (null = closed)
 let openTask = null;      // last data rendered into the modal
+
+// ---------- modal: timeline ----------
+function evNode(ev){
+  const li = document.createElement('li');
+  li.className = 'ev ev-'+ev.k;
+  const ts = document.createElement('span'); ts.className='ts'; ts.textContent = ev.t;
+  const kk = document.createElement('span'); kk.className='kk'; kk.textContent = ev.k;
+  const tx = document.createElement('span'); tx.className='tx';
+  if(ev.k === 'tool'){
+    tx.textContent = '\u2192 '+(ev.tool||'')+'(';
+    const a = document.createElement('i'); a.textContent = (ev.label||'')+')'; tx.appendChild(a);
+  } else if(ev.k === 'result'){
+    tx.textContent = (ev.tool||'') + (ev.dur!=null ? ' · '+ev.dur+'s' : '');
+  } else {
+    tx.textContent = ev.label || '';
+  }
+  li.append(ts,kk,tx);
+  return li;
+}
+function updateTimeline(t){
+  const ol = $('mtl'), evs = t.events || [];
+  ol.textContent = '';
+  for(const ev of evs) ol.appendChild(evNode(ev));
+}
 
 // ---------- modal: right now ----------
 function setNow(el, text){ el.textContent = text; }
@@ -127,7 +163,7 @@ function updateModal(t){
   $('mtitle').textContent = t.name || t.label;
   $('mrole').textContent = t.label || '';
   $('mgoal').textContent = t.goal || '(no goal text)';
-  updateNow(t);
+  updateNow(t); updateTimeline(t);
 }
 function openModal(key){
   openKey = key;
