@@ -65,6 +65,7 @@ main{padding:18px 28px 40px;max-width:1200px}
 .ev .tx i{font-style:normal;color:var(--faint)}
 .ev-tool .kk{color:var(--run)} .ev-tool .tx{color:var(--ink)}
 .ev-result .kk{color:var(--faint)}
+.ev-result.bad{background:rgba(255,123,114,.07)} .ev-result.bad .kk,.ev-result.bad .tx{color:var(--err)}
 .ev-say .kk{color:var(--gold)} .ev-say .tx{color:var(--ink)}
 .ev-think .kk,.ev-think .tx{color:var(--faint)} .ev-think .tx{font-style:italic}
 .ev-final .kk{color:var(--ok)} .ev-user .kk{color:var(--gold)} .ev-start .kk{color:var(--ok)}
@@ -118,9 +119,9 @@ let openTask = null;      // last data rendered into the modal
 // ---------- modal: timeline ----------
 function evNode(ev){
   const li = document.createElement('li');
-  li.className = 'ev ev-'+ev.k;
+  li.className = 'ev ev-'+ev.k + (ev.k==='result' && !ev.ok ? ' bad' : '');
   const ts = document.createElement('span'); ts.className='ts'; ts.textContent = ev.t;
-  const kk = document.createElement('span'); kk.className='kk'; kk.textContent = ev.k;
+  const kk = document.createElement('span'); kk.className='kk'; kk.textContent = ev.k==='result' ? (ev.ok?'ok':'error') : ev.k;
   const tx = document.createElement('span'); tx.className='tx';
   if(ev.k === 'tool'){
     tx.textContent = '\u2192 '+(ev.tool||'')+'(';
@@ -188,7 +189,7 @@ async function tick(){
       const cls = t.status!=='running' ? (t.fails?'failed':'done') : 'running';
       const key = u.deleg+':'+t.id;
       tasksByKey[key] = t;
-      return `<div class="card ${cls}" data-k="${esc(key)}"><div class="row1"><span class="dot"></span>${t.label?`<span class="tag">${esc(t.label)}</span>`:''}<span class="status">${t.status==='running'?'working':t.status==='completed'?'done':'failed'}</span></div><div class="title">${esc(t.name||t.label)}</div><div class="meta"><span><span class="n">${t.tools}</span> tool calls</span><span>idle <span class="n">${fmtAge(t.age)}</span></span></div><div class="last">${esc(t.last||'')}</div><span class="hint">open →</span></div>`;
+      return `<div class="card ${cls}" data-k="${esc(key)}"><div class="row1"><span class="dot"></span>${t.label?`<span class="tag">${esc(t.label)}</span>`:''}<span class="status">${t.status==='running'?'working':t.status==='completed'?'done':'failed'}</span></div><div class="title">${esc(t.name||t.label)}</div><div class="meta"><span><span class="n">${t.tools}</span> tool calls</span><span>idle <span class="n">${fmtAge(t.age)}</span></span>${t.fails?`<span style="color:var(--err)"><span class="n">${t.fails}</span> errors</span>`:''}</div><div class="last">${esc(t.last||'')}</div><span class="hint">open →</span></div>`;
     }).join('');
     return `<section class="unit"><div class="cards">${cards}</div></section>`;
   }).join('');
