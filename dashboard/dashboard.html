@@ -44,6 +44,8 @@ main{padding:18px 28px 40px;max-width:1200px}
 .mscroll{overflow:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
 .panel{background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:11px 14px}
 .panel h3{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
+.nowsay{color:var(--ink);font-size:13.5px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin:-2px -4px}
+.nowtool{font-family:var(--mono);font-size:12px;color:var(--run);margin-top:6px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin-left:-4px}
 .goaltext{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
 .modal{position:fixed;inset:0;background:rgba(4,6,10,.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:4vh 4vw}
 .modal.open{display:flex}
@@ -83,6 +85,10 @@ main{padding:18px 28px 40px;max-width:1200px}
     </div>
     <div class="mscroll">
       <section class="panel"><h3>task</h3><p class="goaltext" id="mgoal"></p></section>
+      <section class="panel"><h3>right now</h3>
+        <p class="nowsay" id="mnow">—</p>
+        <p class="nowtool" id="mtool">—</p>
+      </section>
     </div>
   </div>
 </div>
@@ -97,6 +103,21 @@ const tasksByKey = {};    // key -> latest task object seen in state
 let openKey = null;       // card whose modal is open (null = closed)
 let openTask = null;      // last data rendered into the modal
 
+// ---------- modal: right now ----------
+function setNow(el, text){ el.textContent = text; }
+function updateNow(t){
+  const evs = t.events || [];
+  let say = '', tool = '';
+  for(const ev of evs){
+    if(!say && (ev.k==='say'||ev.k==='think')) say = (ev.k==='think' ? '(thinking) ' : '') + ev.label;
+    if(!tool && ev.k==='tool') tool = '\u2192 '+(ev.tool||'')+'('+(ev.label||'')+')';
+    if(say && tool) break;
+  }
+  if(t.status !== 'running' && !say) say = t.last || '';
+  setNow($('mnow'), say || '—');
+  setNow($('mtool'), tool || '—');
+}
+
 // ---------- modal: open/close/update ----------
 function updateModal(t){
   openTask = t;
@@ -106,6 +127,7 @@ function updateModal(t){
   $('mtitle').textContent = t.name || t.label;
   $('mrole').textContent = t.label || '';
   $('mgoal').textContent = t.goal || '(no goal text)';
+  updateNow(t);
 }
 function openModal(key){
   openKey = key;
