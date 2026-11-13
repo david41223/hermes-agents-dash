@@ -74,6 +74,10 @@ main{padding:18px 28px 40px;max-width:1200px}
 .mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
 .hint{position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
 .card:hover .hint{opacity:1}
+.bars{display:flex;gap:2px;margin-top:9px;height:14px}
+.bars i{flex:1;border-radius:2px;background:var(--line);min-width:3px}
+.bars i.hot{background:var(--run)}
+.bars i.end{background:var(--ok)}
 .empty{color:var(--faint);font-family:var(--mono);font-size:13px;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
 </style>
 </head>
@@ -112,6 +116,7 @@ function fmtAge(s){ if(s==null) return '—'; if(s<60) return s+'s'; const m=Mat
   return m<60 ? m+'m '+(s%60)+'s' : Math.floor(m/60)+'h '+(m%60)+'m'; }
 
 
+const hist = {};          // key -> cumulative tool-count history (card sparkline)
 const tasksByKey = {};    // key -> latest task object seen in state
 let openKey = null;       // card whose modal is open (null = closed)
 let openTask = null;      // last data rendered into the modal
@@ -196,7 +201,24 @@ async function tick(){
       const cls = t.status!=='running' ? (t.fails?'failed':'done') : 'running';
       const key = u.deleg+':'+t.id;
       tasksByKey[key] = t;
-      return `<div class="card ${cls}" data-k="${esc(key)}"><div class="row1"><span class="dot"></span>${t.label?`<span class="tag">${esc(t.label)}</span>`:''}<span class="status">${t.status==='running'?'working':t.status==='completed'?'done':'failed'}</span></div><div class="title">${esc(t.name||t.label)}</div><div class="meta"><span><span class="n">${t.tools}</span> tool calls</span><span>idle <span class="n">${fmtAge(t.age)}</span></span>${t.fails?`<span style="color:var(--err)"><span class="n">${t.fails}</span> errors</span>`:''}</div><div class="last">${esc(t.last||'')}</div><span class="hint">open →</span></div>`;
+      if(!hist[key]) hist[key] = [];
+      const h = hist[key]; h.push(t.tools); if(h.length>26) h.shift();
+      const max = Math.max(...h,1);
+      let bars = '';
+      for(let i=0;i<h.length;i++){
+        const delta = h[i]-(i?h[i-1]:0), hot = delta>0;
+        const fin = t.status!=='running' && i>=h.length-2;
+        bars += `<i class="${fin?'end':hot?'hot':''}" style="opacity:${hot&&!fin?Math.max(.25,delta/max):''}"></i>`;
+      }
+      const age = fmtAge(t.age);
+      return `<div class="card ${cls}" data-k="${esc(key)}">
+        <div class="row1"><span class="dot"></span>${t.label?`<span class="tag">${esc(t.label)}</span>`:''}<span class="status">${t.status==='running'?'working':t.status==='completed'?'done ✓':esc(t.status)}</span></div>
+        <div class="title">${esc(t.name||t.label)}</div>
+        <div class="meta"><span><span class="n">${t.tools}</span> tool calls</span><span>idle <span class="n">${age}</span></span>${t.fails?`<span style="color:var(--err)"><span class="n">${t.fails}</span> errors</span>`:''}</div>
+        <div class="last">${esc(t.last||'')}</div>
+        <div class="bars">${bars}</div>
+        <span class="hint">open →</span>
+      </div>`;
     }).join('');
     return `<section class="unit"><div class="cards">${cards}</div></section>`;
   }).join('');
