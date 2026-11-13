@@ -115,6 +115,7 @@ function fmtAge(s){ if(s==null) return '—'; if(s<60) return s+'s'; const m=Mat
 const tasksByKey = {};    // key -> latest task object seen in state
 let openKey = null;       // card whose modal is open (null = closed)
 let openTask = null;      // last data rendered into the modal
+const tlRows = new Map(); // event ordinal -> <li> element (kept across ticks, no swap)
 
 // ---------- modal: timeline ----------
 function evNode(ev){
@@ -136,8 +137,13 @@ function evNode(ev){
 }
 function updateTimeline(t){
   const ol = $('mtl'), evs = t.events || [];
-  ol.textContent = '';
-  for(const ev of evs) ol.appendChild(evNode(ev));
+  const live = new Set(evs.map(e=>e.i));
+  for(const [i,el] of tlRows){ if(!live.has(i)){ el.remove(); tlRows.delete(i); } }
+  for(const ev of evs){                     // newest first; appendChild reorders in place
+    let row = tlRows.get(ev.i);
+    if(!row){ row = evNode(ev); tlRows.set(ev.i,row); }
+    ol.appendChild(row);
+  }
 }
 
 // ---------- modal: right now ----------
@@ -168,6 +174,7 @@ function updateModal(t){
 }
 function openModal(key){
   openKey = key;
+  tlRows.clear(); $('mtl').textContent = '';
   $('modal').classList.add('open');
   const t = tasksByKey[key];
   if(t) updateModal(t);
