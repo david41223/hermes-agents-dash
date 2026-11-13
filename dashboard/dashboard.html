@@ -7,8 +7,7 @@
 <style>
 :root{
   --bg:#0b0e14; --panel:#11151f; --line:#1d2330; --ink:#e6e9f2; --soft:#98a2ba; --faint:#5c667e;
-  --ok:#7ee787; --run:#7aa2ff; --err:#ff7b72; --gold:#ffd166;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --ok:#7ee787; --run:#7aa2ff; --err:#ff7b72; --gold:#ffd166; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -60,6 +59,9 @@ main{padding:18px 28px 40px;max-width:1200px}
 #mchart{width:100%;height:110px;display:block}
 #mchart .g{stroke:var(--line);stroke-width:1}
 #mchart rect{fill:var(--run);opacity:.85;transition:y .5s ease,height .5s ease}
+#mchart .cum{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round;transition:d .5s ease}
+.legend{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:5px;display:flex;gap:14px}
+.legend .sw{display:inline-block;width:9px;height:9px;background:var(--run);border-radius:2px;margin-right:5px}
 #mtl{list-style:none;display:flex;flex-direction:column}
 .ev{display:grid;grid-template-columns:60px 62px 1fr;gap:8px;font-family:var(--mono);font-size:11.5px;line-height:1.45;padding:3px 5px;border-radius:6px}
 .ev .ts{color:var(--faint)}
@@ -110,7 +112,7 @@ main{padding:18px 28px 40px;max-width:1200px}
       </section>
       <section class="panel"><h3>cadence · last 10 min</h3>
         <svg id="mchart" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="legend"><span><span class="sw"></span>tool calls / 30s</span></div>
+        <div class="legend"><span><span class="sw"></span>tool calls / 30s</span><span><span class="ln"></span>cumulative</span></div>
       </section>
 <section class="panel"><h3>activity</h3><ol id="mtl"></ol></section>
     </div>
@@ -144,17 +146,27 @@ function buildChart(){
     r.setAttribute('y', H-4); r.setAttribute('height', 0); r.setAttribute('rx', 2);
     svg.appendChild(r); rects.push(r);
   }
-  chart = {rects, H, W, N};
+  const path = document.createElementNS(NS,'path');
+  path.setAttribute('class','cum');
+  svg.appendChild(path);
+  chart = {rects, path, H, W, N};
 }
 function updateChart(t){
   if(!chart) return;
   const b = t.buckets || [];
-  const n = Math.min(b.length, chart.N);
+  const bs = t.bucket_s || 30, n = Math.min(b.length, chart.N);
   const H = chart.H, max = Math.max(...b.slice(0,chart.N), 1);
   chart.rects.forEach((r,i)=>{
     const v = i < n ? b[i] : 0, h = Math.round(v/max*(H-24));
     r.setAttribute('y', H-4-h); r.setAttribute('height', h);
   });
+  let acc = 0; const cum = b.map(v=>acc+=v), cmax = Math.max(acc,1);
+  let d = '';
+  for(let i=0;i<n;i++){
+    const x = (i+0.5)*(chart.W/chart.N), y = H-4-(cum[i]/cmax)*(H-24);
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }
+  chart.path.setAttribute('d', d || 'M0 0');
 }
 
 // ---------- modal: timeline ----------
