@@ -47,6 +47,8 @@ main{padding:18px 28px 40px;max-width:1200px}
 .panel h3{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
 .nowsay{color:var(--ink);font-size:13.5px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin:-2px -4px}
 .nowtool{font-family:var(--mono);font-size:12px;color:var(--run);margin-top:6px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin-left:-4px}
+.bump{animation:bump .6s ease}
+@keyframes bump{0%{background:rgba(122,162,255,.16)}100%{background:transparent}}
 .goaltext{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
 .modal{position:fixed;inset:0;background:rgba(4,6,10,.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:4vh 4vw}
 .modal.open{display:flex}
@@ -76,6 +78,8 @@ main{padding:18px 28px 40px;max-width:1200px}
 .ev-say .kk{color:var(--gold)} .ev-say .tx{color:var(--ink)}
 .ev-think .kk,.ev-think .tx{color:var(--faint)} .ev-think .tx{font-style:italic}
 .ev-final .kk{color:var(--ok)} .ev-user .kk{color:var(--gold)} .ev-start .kk{color:var(--ok)}
+.ev.in{animation:evin .35s ease}
+@keyframes evin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 #mclose{flex:none;background:#1d2330;border:1px solid #2a3448;color:var(--ink);padding:0 12px;height:28px;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
 #mclose:hover{background:var(--err);border-color:var(--err);color:#0b0e14}
 .mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
@@ -198,13 +202,17 @@ function updateTimeline(t){
   for(const [i,el] of tlRows){ if(!live.has(i)){ el.remove(); tlRows.delete(i); } }
   for(const ev of evs){                     // newest first; appendChild reorders in place
     let row = tlRows.get(ev.i);
-    if(!row){ row = evNode(ev); tlRows.set(ev.i,row); }
+    if(!row){ row = evNode(ev); row.classList.add('in'); tlRows.set(ev.i,row); }
     ol.appendChild(row);
   }
 }
 
 // ---------- modal: right now ----------
-function setNow(el, text){ el.textContent = text; }
+function setNow(el, text){
+  if(el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
 function updateNow(t){
   const evs = t.events || [];
   let say = '', tool = '';
