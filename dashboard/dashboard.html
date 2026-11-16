@@ -17,6 +17,8 @@ h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .sub{font-family:var(--mono);font-size:12px;color:var(--faint)}
 main{padding:18px 28px 40px;max-width:1200px}
 .unit{margin-bottom:26px}
+.uhead{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:10px;display:flex;gap:16px}
+.uhead b{color:var(--soft);font-weight:500}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
 .card:hover{border-color:#2c3a5a;transform:translateY(-1px)}
@@ -247,6 +249,7 @@ async function tick(){
   const units = d.units || [];
   if(!units.length){ m.innerHTML = '<div class="empty">no delegations in flight</div>'; return; }
   m.innerHTML = units.map(u=>{
+    const total = u.tasks.length, done = u.tasks.filter(t=>t.status!=='running').length;
     const cards = u.tasks.map(t=>{
       const cls = t.status!=='running' ? (t.fails?'failed':'done') : 'running';
       const key = u.deleg+':'+t.id;
@@ -270,7 +273,7 @@ async function tick(){
         <span class="hint">open →</span>
       </div>`;
     }).join('');
-    return `<section class="unit"><div class="cards">${cards}</div></section>`;
+    return `<section class="unit"><div class="uhead"><b>${esc(u.deleg)}</b><span>started ${esc(u.started)}</span><span>${done}/${total} finished${u.hidden?' · '+u.hidden+' aged out':''}</span></div><div class="cards">${cards}</div></section>`;
   }).join('');
   m.querySelectorAll('.card').forEach(c => c.onclick = () => openModal(c.dataset.k));
   if(openKey && tasksByKey[openKey]) updateModal(tasksByKey[openKey]);  // refresh in place
