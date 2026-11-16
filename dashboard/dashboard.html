@@ -144,6 +144,7 @@ function buildChart(){
     const r = document.createElementNS(NS,'rect');
     r.setAttribute('x', i*(W/N)+2); r.setAttribute('width', W/N-4);
     r.setAttribute('y', H-4); r.setAttribute('height', 0); r.setAttribute('rx', 2);
+    r.appendChild(document.createElementNS(NS,'title'));
     svg.appendChild(r); rects.push(r);
   }
   const path = document.createElementNS(NS,'path');
@@ -159,6 +160,8 @@ function updateChart(t){
   chart.rects.forEach((r,i)=>{
     const v = i < n ? b[i] : 0, h = Math.round(v/max*(H-24));
     r.setAttribute('y', H-4-h); r.setAttribute('height', h);
+    const ago = ((n-1-i)+0.5)*bs/60;
+    r.firstChild.textContent = v+' tool calls · '+ (ago < 0.75 ? 'last '+Math.round(ago*60)+'s' : '~'+ago.toFixed(1)+' min') +' ago';
   });
   let acc = 0; const cum = b.map(v=>acc+=v), cmax = Math.max(acc,1);
   let d = '';
