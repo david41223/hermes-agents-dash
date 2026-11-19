@@ -266,6 +266,7 @@ async function loadRaw(fresh){
   }catch(e){ $('mlog').textContent = 'log unavailable: '+e; }
 }
 $('praw').addEventListener('toggle', () => { if($('praw').open) loadRaw(true); });
+rawTimer = setInterval(() => { if(openKey && $('praw').open) loadRaw(false); }, 2000);
 
 // ---------- board ----------
 async function tick(){
