@@ -15,6 +15,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);min-height:
 .top{display:flex;align-items:baseline;gap:14px;padding:22px 28px 0}
 h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .sub{font-family:var(--mono);font-size:12px;color:var(--faint)}
+#live{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint);display:flex;align-items:center;gap:7px}
+#live i{width:8px;height:8px;border-radius:50%;background:var(--err);display:inline-block}
+#live.on i{background:var(--ok);animation:pulse 1.6s infinite}
 main{padding:18px 28px 40px;max-width:1200px}
 .unit{margin-bottom:26px}
 .uhead{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:10px;display:flex;gap:16px}
@@ -100,6 +103,7 @@ main{padding:18px 28px 40px;max-width:1200px}
 <div class="top">
   <h1>subagent dashboard</h1>
   <span class="sub">click a card for what it's doing · esc closes</span>
+  <span id="live"><i></i>polling…</span>
 </div>
 <main id="main"><div class="empty">waiting for agents-state.json …</div></main>
 
@@ -270,8 +274,12 @@ rawTimer = setInterval(() => { if(openKey && $('praw').open) loadRaw(false); }, 
 
 // ---------- board ----------
 async function tick(){
-  let d = null;
-  try{ const r = await fetch('agents-state.json',{cache:'no-store'}); d = await r.json(); }catch(e){ return; }
+  let d = null, ok = false;
+  try{ const r = await fetch('agents-state.json',{cache:'no-store'}); d = await r.json(); ok = true; }catch(e){}
+  const live = $('live');
+  live.classList.toggle('on', ok);
+  live.lastChild.textContent = ok ? ('live · updated '+new Date().toLocaleTimeString()) : 'bridge offline';
+  if(!ok || !d) return;
   const m = $('main');
   const units = d.units || [];
   if(!units.length){ m.innerHTML = '<div class="empty">no delegations in flight</div>'; return; }
