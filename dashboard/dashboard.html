@@ -19,6 +19,7 @@ h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
 #live{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint);display:flex;align-items:center;gap:7px}
 #live i{width:8px;height:8px;border-radius:50%;background:var(--err);display:inline-block}
 #live.on i{background:var(--ok);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 main{padding:18px 28px 40px;max-width:1200px}
 .unit{margin-bottom:26px}
 .uhead{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:10px;display:flex;gap:16px}
@@ -35,25 +36,24 @@ main{padding:18px 28px 40px;max-width:1200px}
 .running .dot{background:var(--run);animation:pulse 1.2s infinite}
 .done .dot{background:var(--ok)}
 .failed .dot{background:var(--err)}
-.status{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;flex:none}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 /* title: its own full-width block under the meta row, wraps to any length.
    Never clamp/line-cut it — the owner's rule: no truncation on cards. */
 .title{font-weight:600;font-size:15px;line-height:1.3;margin-bottom:6px;overflow-wrap:anywhere}
 .tag{font-family:var(--mono);font-size:10px;color:var(--soft);background:#1d2330;border:1px solid var(--line);border-radius:6px;padding:1px 7px;flex:none;text-transform:uppercase;letter-spacing:.06em}
 .role{font-weight:600;font-size:15px}
+.status{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;flex:none}
+.hint{position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
+.card:hover .hint{opacity:1}
 .meta{display:flex;gap:14px;font-family:var(--mono);font-size:12px;color:var(--soft);margin-bottom:8px}
 .meta .n{color:var(--ink)}
 .last{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:#0d1119;border:1px solid var(--line);border-radius:8px;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;gap:2px;margin-top:9px;height:14px}
+.bars i{flex:1;border-radius:2px;background:var(--line);min-width:3px}
+.bars i.hot{background:var(--run)}
+.bars i.end{background:var(--ok)}
+.empty{color:var(--faint);font-family:var(--mono);font-size:13px;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
+
 /* ---- detail modal ---- */
-.mscroll{overflow:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
-.panel{background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:11px 14px}
-.panel h3{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
-.nowsay{color:var(--ink);font-size:13.5px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin:-2px -4px}
-.nowtool{font-family:var(--mono);font-size:12px;color:var(--run);margin-top:6px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin-left:-4px}
-.bump{animation:bump .6s ease}
-@keyframes bump{0%{background:rgba(122,162,255,.16)}100%{background:transparent}}
-.goaltext{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
 .modal{position:fixed;inset:0;background:rgba(4,6,10,.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:4vh 4vw}
 .modal.open{display:flex}
 .mwin{background:var(--panel);border:1px solid #2a3448;border-radius:14px;width:min(1000px,100%);height:min(780px,92vh);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.55)}
@@ -64,12 +64,26 @@ main{padding:18px 28px 40px;max-width:1200px}
 .mrow.running .mstat{color:var(--run)}
 .mrow.done .mstat{color:var(--ok)}
 .mrow.failed .mstat{color:var(--err)}
+.mmeta{margin-left:auto;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmeta .bad{color:var(--err)}
+#mclose{flex:none;background:#1d2330;border:1px solid #2a3448;color:var(--ink);padding:0 12px;height:28px;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
+#mclose:hover{background:var(--err);border-color:var(--err);color:#0b0e14}
+.mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
+.mscroll{overflow:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.panel{background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.panel h3{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
+.goaltext{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
+.nowsay{color:var(--ink);font-size:13.5px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin:-2px -4px}
+.nowtool{font-family:var(--mono);font-size:12px;color:var(--run);margin-top:6px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin-left:-4px}
+.bump{animation:bump .6s ease}
+@keyframes bump{0%{background:rgba(122,162,255,.16)}100%{background:transparent}}
 #mchart{width:100%;height:110px;display:block}
 #mchart .g{stroke:var(--line);stroke-width:1}
 #mchart rect{fill:var(--run);opacity:.85;transition:y .5s ease,height .5s ease}
 #mchart .cum{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round;transition:d .5s ease}
 .legend{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:5px;display:flex;gap:14px}
 .legend .sw{display:inline-block;width:9px;height:9px;background:var(--run);border-radius:2px;margin-right:5px}
+.legend .ln{display:inline-block;width:14px;height:0;border-top:2px solid var(--gold);vertical-align:middle;margin-right:5px}
 #mtl{list-style:none;display:flex;flex-direction:column}
 .ev{display:grid;grid-template-columns:60px 62px 1fr;gap:8px;font-family:var(--mono);font-size:11.5px;line-height:1.45;padding:3px 5px;border-radius:6px}
 .ev .ts{color:var(--faint)}
@@ -87,16 +101,6 @@ main{padding:18px 28px 40px;max-width:1200px}
 .raw summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--faint);user-select:none}
 .raw summary:hover{color:var(--soft)}
 .raw pre{margin-top:8px;font-family:var(--mono);font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--soft);max-height:320px;overflow:auto;background:#0d1119;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-#mclose{flex:none;background:#1d2330;border:1px solid #2a3448;color:var(--ink);padding:0 12px;height:28px;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
-#mclose:hover{background:var(--err);border-color:var(--err);color:#0b0e14}
-.mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
-.hint{position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
-.card:hover .hint{opacity:1}
-.bars{display:flex;gap:2px;margin-top:9px;height:14px}
-.bars i{flex:1;border-radius:2px;background:var(--line);min-width:3px}
-.bars i.hot{background:var(--run)}
-.bars i.end{background:var(--ok)}
-.empty{color:var(--faint);font-family:var(--mono);font-size:13px;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -115,6 +119,7 @@ main{padding:18px 28px 40px;max-width:1200px}
         <span class="dot"></span>
         <span class="tag" id="mrole"></span>
         <span class="mstat" id="mstat"></span>
+        <span class="mmeta" id="mmeta"></span>
         <button id="mclose">close</button>
       </div>
       <div class="mtitle" id="mtitle"></div>
@@ -129,17 +134,17 @@ main{padding:18px 28px 40px;max-width:1200px}
         <svg id="mchart" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="legend"><span><span class="sw"></span>tool calls / 30s</span><span><span class="ln"></span>cumulative</span></div>
       </section>
-<section class="panel"><h3>activity</h3><ol id="mtl"></ol></section>
-<details class="raw" id="praw"><summary>raw log</summary><pre id="mlog"></pre></details>
+      <section class="panel"><h3>activity</h3><ol id="mtl"></ol></section>
+      <details class="raw" id="praw"><summary>raw log</summary><pre id="mlog"></pre></details>
     </div>
   </div>
 </div>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function fmtAge(s){ if(s==null) return '—'; if(s<60) return s+'s'; const m=Math.floor(s/60);
   return m<60 ? m+'m '+(s%60)+'s' : Math.floor(m/60)+'h '+(m%60)+'m'; }
-
 
 const hist = {};          // key -> cumulative tool-count history (card sparkline)
 const tasksByKey = {};    // key -> latest task object seen in state
@@ -243,6 +248,8 @@ function updateModal(t){
   const cls = t.status==='running' ? 'running' : (t.fails ? 'failed' : 'done');
   $('mrow').className = 'mrow ' + cls;
   $('mstat').textContent = t.status==='running' ? 'working' : t.status==='completed' ? 'done' : t.status;
+  $('mmeta').innerHTML = `${fmtAge(t.elapsed)} elapsed · <b>${t.tools}</b> tool calls` +
+    (t.fails ? ` · <span class="bad">${t.fails} errors</span>` : '') + ` · idle ${fmtAge(t.age)}`;
   $('mtitle').textContent = t.name || t.label;
   $('mrole').textContent = t.label || '';
   $('mgoal').textContent = t.goal || '(no goal text)';
@@ -284,7 +291,7 @@ async function tick(){
   const m = $('main');
   const units = d.units || [];
   if(!units.length){ m.innerHTML = '<div class="empty">no delegations in flight</div>'; return; }
-  m.innerHTML = units.map(u=>{
+  const html = units.map(u=>{
     const total = u.tasks.length, done = u.tasks.filter(t=>t.status!=='running').length;
     const cards = u.tasks.map(t=>{
       const cls = t.status!=='running' ? (t.fails?'failed':'done') : 'running';
@@ -311,6 +318,7 @@ async function tick(){
     }).join('');
     return `<section class="unit"><div class="uhead"><b>${esc(u.deleg)}</b><span>started ${esc(u.started)}</span><span>${done}/${total} finished${u.hidden?' · '+u.hidden+' aged out':''}</span></div><div class="cards">${cards}</div></section>`;
   }).join('');
+  m.innerHTML = html;
   m.querySelectorAll('.card').forEach(c => c.onclick = () => openModal(c.dataset.k));
   if(openKey && tasksByKey[openKey]) updateModal(tasksByKey[openKey]);  // refresh in place
 }
