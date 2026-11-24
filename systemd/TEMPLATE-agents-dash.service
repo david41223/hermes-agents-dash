@@ -1,0 +1,14 @@
+[Unit]
+Description=hermes subagent dashboard bridge (transcripts -> agents-state.json)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/david/hermes-agents-dash/scripts/agents-dash.py /home/david/hermes-agents-dash/dashboard/agents-state.json 1 forever
+Restart=on-failure
+RestartSec=5
+Nice=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
