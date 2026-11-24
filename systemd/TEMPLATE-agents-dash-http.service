@@ -1,10 +1,12 @@
+# 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash-http.service > ~/.config/systemd/user/agents-dash-http.service   (adjust paths if the repo is not at ~/hermes-agents-dash)
+# 2. systemctl --user daemon-reload && systemctl --user enable --now agents-dash-http.service
 [Unit]
 Description=hermes subagent dashboard static server (127.0.0.1:8777, no auth)
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/david/hermes-agents-dash/dashboard
+WorkingDirectory=/home/__USER__/hermes-agents-dash/dashboard
 ExecStart=/usr/bin/python3 -m http.server 8777 --bind 127.0.0.1
 Restart=on-failure
 RestartSec=5
