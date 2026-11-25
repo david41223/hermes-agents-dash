@@ -1,5 +1,6 @@
 # 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash.service > ~/.config/systemd/user/agents-dash.service   (adjust paths if the repo is not at ~/hermes-agents-dash)
 # 2. systemctl --user daemon-reload && systemctl --user enable --now agents-dash.service
+# 3. loginctl enable-linger $USER   # without this the bridge stops when your last login session ends
 [Unit]
 Description=hermes subagent dashboard bridge (transcripts -> agents-state.json)
 After=local-fs.target
