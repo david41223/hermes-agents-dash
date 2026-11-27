@@ -1,3 +1,40 @@
 # hermes-agents-dash
 
-wip: a live look at what hermes subagents are doing right now.
+a live progress dashboard for the subagents that the [hermes agent](https://github.com/NousResearch/hermes-agent) cli delegates through its gateway: one dark, self-refreshing page, a card per agent, and a click-through modal with what it is doing right now.
+
+zero dependencies. python3 stdlib and vanilla html. no build step, no npm, nothing to install.
+
+## why
+
+when hermes fans work out to subagents, the only feedback in the terminal is a spinner and a wall of ids. you end up guessing who is stuck, who is done, and who has been silently failing for ten minutes.
+
+the delegation gateway already writes a full transcript per task to disk. this reads those transcripts and puts them on one page: tool-call and error counters, the latest thought, an activity timeline, and a cadence chart of tool calls over the last ten minutes. watching them actually work beats guessing.
+
+## how it works
+
+data flows one way, in three hops:
+
+```
+gateway transcripts  ->  python bridge  ->  static html polling json
+(~/.hermes/cache/...)    (agents-dash.py)   (dashboard.html, every 1.5s)
+```
+
+- the gateway appends transcripts to `$HERMES_HOME/cache/delegation/live/deleg_*/` — a `manifest.json` plus `task-N.log` files with `HH:MM:SS kind | content` lines.
+- `scripts/agents-dash.py` parses them into `agents-state.json` and copies each raw transcript next to it (for the modal's raw-log view).
+- `dashboard/dashboard.html` polls that json and repaints. the page never touches your files directly; if the bridge dies, you see a "bridge offline" light.
+
+## quickstart
+
+two terminals, from the repo root. this assumes hermes is delegating something right now:
+
+```sh
+# terminal 1: the bridge (poll every 1s, keep serving after the last agent finishes)
+python3 scripts/agents-dash.py dashboard/agents-state.json 1 forever
+
+# terminal 2: serve the dashboard, loopback only
+python3 -m http.server 8080 --directory dashboard --bind 127.0.0.1
+```
+
+then open `http://127.0.0.1:8080/dashboard.html`.
+
+args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
