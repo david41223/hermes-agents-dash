@@ -32,9 +32,9 @@ two terminals, from the repo root. this assumes hermes is delegating something r
 python3 scripts/agents-dash.py dashboard/agents-state.json 1 forever
 
 # terminal 2: serve the dashboard, loopback only
-python3 -m http.server 8080 --directory dashboard --bind 127.0.0.1
+python3 -m http.server 8777 --directory dashboard --bind 127.0.0.1
 ```
 
-then open `http://127.0.0.1:8080/dashboard.html`.
+then open `http://127.0.0.1:8777/dashboard.html`.
 
 args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
