@@ -1,0 +1,15 @@
+{
+  "delegation_id": "deleg_deadbeef",
+  "started": "2026-11-28 22:41:07",
+  "task_count": 1,
+  "model": null,
+  "provider": null,
+  "tasks": [
+    {
+      "index": 0,
+      "goal": "fix the flaky http client: add retry with exponential backoff and jitter to crates/http-client, and cover the change with unit tests. report results honestly.",
+      "log": "task-0.log",
+      "status": "completed"
+    }
+  ]
+}
