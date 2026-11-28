@@ -38,3 +38,37 @@ python3 -m http.server 8777 --directory dashboard --bind 127.0.0.1
 then open `http://127.0.0.1:8777/dashboard.html`.
 
 args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
+
+## see it work immediately
+
+there is a synthetic fixture in `samples/live/` — one finished run ("add retry with backoff to the http client") that includes a tool error mid-run — so you can see the whole thing without running hermes at all:
+
+```sh
+python3 scripts/agents-dash.py dashboard/agents-state.json 1 once --live-dir samples/live
+cd dashboard && python3 -m http.server 8777 --bind 127.0.0.1
+```
+
+open `http://127.0.0.1:8777/dashboard.html` and click the card. you get the full task text, a "right now" panel, the timeline with the failed `cargo test` highlighted red, and the cadence chart. `once` exits after one snapshot; the page keeps serving the file. the elapsed counter counts from the fixture's own date, so on a fresh clone it will look enormous — that is the timestamp thing from the limits section, not a bug.
+
+## running it 24/7 with systemd
+
+`systemd/` has two `--user` unit templates: `TEMPLATE-agents-dash.service` (the bridge, `forever` mode) and `TEMPLATE-agents-dash-http.service` (the static server, bound to `127.0.0.1:8777`).
+
+```sh
+mkdir -p ~/.config/systemd/user
+for t in agents-dash agents-dash-http; do
+  sed "s/__USER__/$USER/" systemd/TEMPLATE-$t.service > ~/.config/systemd/user/$t.service
+done
+systemctl --user daemon-reload
+systemctl --user enable --now agents-dash.service agents-dash-http.service
+```
+
+why user units: the bridge reads *your* `~/.hermes` transcripts, so it should run as you, without root. a system unit under `/etc/systemd/system` would run as root and read root's (nonexistent) transcripts.
+
+one gotcha: user units die when your last login session ends. keep them running over logout with lingering:
+
+```sh
+loginctl enable-linger $USER
+```
+
+the templates assume the repo lives at `~/hermes-agents-dash`. adjust the `ExecStart` / `WorkingDirectory` paths if yours does not.
