@@ -37,7 +37,7 @@ python3 -m http.server 8777 --directory dashboard --bind 127.0.0.1
 
 then open `http://127.0.0.1:8777/dashboard.html`.
 
-args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
+args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. `--live-dir DIR` reads transcripts from DIR; `$HERMES_HOME` moves the `~/.hermes` default. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
 
 ## see it work immediately
 
@@ -79,3 +79,21 @@ all of these are true, on purpose or by nature. read them before depending on th
 
 - **local files only.** the bridge reads the hermes transcript dir on the machine it runs on. there is no agent, no shipping, nothing across machines. if hermes runs somewhere else, this does not see it. (rsync or mount the live dir and point `--live-dir` at it if you must.)
 - **no auth, none.** the server is `python -m http.server`: no auth, no tls, and the state file plus the copied transcripts contain your raw task text and file paths. every example here binds `127.0.0.1`. do not expose `8777` publicly without something in front of it (Cloudflare Access or similar). treat anything you do expose as leaking.
+- **timestamps are best-effort.** transcript lines carry `HH:MM:SS` with no date. the bridge builds a monotone pseudo-clock for the chart and rolls a day when time goes backwards, but `elapsed` depends on the manifest's `started` field and is only as good as that field is.
+- **cards age out.** a card disappears about 30 minutes after its log stops moving. deliberate: dead sessions should not haunt the board. a `once` snapshot skips the filter so the fixture demo works whenever you clone.
+- **coupled to the log format.** the parser expects the gateway's current `kind | content` layout. if upstream hermes-agent changes it, parsing goes quiet or wrong until this catches up. the fix is a few regexes.
+- **the role tag is guessing.** reviewer/coder/writer comes from keywords in the goal text. decoration, not truth.
+- **single browser, single machine, no history.** it is a polling status board, not a product. past runs leave the board once they age out; the transcripts stay on disk if you want them.
+
+## layout
+
+```
+scripts/agents-dash.py    the bridge (stdlib only)
+dashboard/dashboard.html  the page (vanilla html + js, no assets)
+systemd/                  template --user units
+samples/live/             one fixture delegation for the instant demo
+```
+
+## license
+
+mit, see `LICENSE`.
