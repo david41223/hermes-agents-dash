@@ -72,3 +72,10 @@ loginctl enable-linger $USER
 ```
 
 the templates assume the repo lives at `~/hermes-agents-dash`. adjust the `ExecStart` / `WorkingDirectory` paths if yours does not.
+
+## limits
+
+all of these are true, on purpose or by nature. read them before depending on this.
+
+- **local files only.** the bridge reads the hermes transcript dir on the machine it runs on. there is no agent, no shipping, nothing across machines. if hermes runs somewhere else, this does not see it. (rsync or mount the live dir and point `--live-dir` at it if you must.)
+- **no auth, none.** the server is `python -m http.server`: no auth, no tls, and the state file plus the copied transcripts contain your raw task text and file paths. every example here binds `127.0.0.1`. do not expose `8777` publicly without something in front of it (Cloudflare Access or similar). treat anything you do expose as leaking.
