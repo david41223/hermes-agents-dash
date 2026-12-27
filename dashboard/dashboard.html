@@ -3,327 +3,982 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>subagent dashboard</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230d1117'/><circle cx='50' cy='50' r='22' fill='none' stroke='%237ee787' stroke-width='8'/></svg>">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0000f2">
+<title>dxvidak Dashboard · agent mission control</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230000f2'/><text x='50' y='62' text-anchor='middle' font-family='sans-serif' font-size='38' font-weight='700' fill='%23f2f2f2'>dx</text></svg>">
+<link rel="preload" as="image" href="assets/hero-stage.webp" imagesrcset="assets/hero-stage-sm.webp 1424w, assets/hero-stage.webp 2136w" imagesizes="(max-width: 767px) 890px, 1424px">
 <style>
+/* hermesagent.com reference layer — local assets, no remote dependencies. */
+@font-face{font-family:"Aeonik Fono Pro TRIAL";src:url("assets/AeonikFonoProTRIAL-Regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Mona Sans";src:url("assets/MonaSans-latin.woff2") format("woff2");font-style:normal;font-weight:200 900;font-display:swap}
+@font-face{font-family:"Mona Sans";src:url("assets/MonaSans-latin-ext.woff2") format("woff2");font-style:normal;font-weight:200 900;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Mona Sans Condensed";src:url("assets/MonaSans-latin.woff2") format("woff2");font-style:normal;font-weight:200 900;font-display:swap}
+@font-face{font-family:"Mona Sans Condensed";src:url("assets/MonaSans-latin-ext.woff2") format("woff2");font-style:normal;font-weight:200 900;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Oswald";src:url("assets/Oswald-latin.woff2") format("woff2");font-style:normal;font-weight:200 700;font-display:swap}
+@font-face{font-family:"Oswald";src:url("assets/Oswald-latin-ext.woff2") format("woff2");font-style:normal;font-weight:200 700;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
 :root{
-  --bg:#0b0e14; --panel:#11151f; --line:#1d2330; --ink:#e6e9f2; --soft:#98a2ba; --faint:#5c667e;
-  --ok:#7ee787; --run:#7aa2ff; --err:#ff7b72; --gold:#ffd166; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:dark;
+  --bg:#0000f2;
+  --page:color-mix(in srgb,var(--bg) 80%,#000);
+  --deep:color-mix(in srgb,var(--bg) 40%,#000);
+  --frame:color-mix(in srgb,var(--bg) 80%,var(--paper));
+  --paper:#f2f2f2;
+  --ink:#f2f2f2;
+  --soft:color-mix(in srgb,var(--paper) 86%,transparent);
+  --faint:color-mix(in srgb,var(--paper) 68%,transparent);
+  --line:color-mix(in srgb,var(--paper) 20%,transparent);
+  --line-strong:color-mix(in srgb,var(--paper) 72%,transparent);
+  --blue:#0000f2;
+  --violet:#f2f2f2;
+  --cyan:#f2f2f2;
+  --ok:#f2f2f2;
+  --err:#f2f2f2;
+  --gold:#f2f2f2;
+  --surface:rgba(242,242,242,.08);
+  --surface-2:rgba(242,242,242,.05);
+  --raised:rgba(242,242,242,.14);
+  --sans:"Aeonik Fono Pro TRIAL","Mona Sans Condensed","Mona Sans",sans-serif;
+  --display:"Oswald","Arial Narrow","Mona Sans Condensed",sans-serif;
+  --mono:"Mona Sans","Aeonik Fono Pro TRIAL",sans-serif;
+  --gutter:max(24px,min(6vw,80px));
+  --content:1080px;
+  --ease:ease;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);min-height:100vh}
-.top{display:flex;align-items:baseline;gap:14px;padding:22px 28px 0}
-h1{font-size:17px;font-weight:600;letter-spacing:-.01em}
-.sub{font-family:var(--mono);font-size:12px;color:var(--faint)}
-#live{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint);display:flex;align-items:center;gap:7px}
-#live i{width:8px;height:8px;border-radius:50%;background:var(--err);display:inline-block}
-#live.on i{background:var(--ok);animation:pulse 1.6s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-main{padding:18px 28px 40px;max-width:1200px}
-.unit{margin-bottom:26px}
-.uhead{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:10px;display:flex;gap:16px}
-.uhead b{color:var(--soft);font-weight:500}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
-.card:hover{border-color:#2c3a5a;transform:translateY(-1px)}
-.card.running{border-color:#233049}
-.card.running::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--run),transparent 70%)}
-.card.done::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--ok)}
-.card.failed::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--err)}
-.row1{display:flex;align-items:center;gap:10px;margin-bottom:2px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
-.running .dot{background:var(--run);animation:pulse 1.2s infinite}
-.done .dot{background:var(--ok)}
-.failed .dot{background:var(--err)}
-/* title: its own full-width block under the meta row, wraps to any length.
-   Never clamp/line-cut it — the owner's rule: no truncation on cards. */
-.title{font-weight:600;font-size:15px;line-height:1.3;margin-bottom:6px;overflow-wrap:anywhere}
-.tag{font-family:var(--mono);font-size:10px;color:var(--soft);background:#1d2330;border:1px solid var(--line);border-radius:6px;padding:1px 7px;flex:none;text-transform:uppercase;letter-spacing:.06em}
-.role{font-weight:600;font-size:15px}
-.status{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;flex:none}
-.hint{position:absolute;bottom:10px;right:12px;font-family:var(--mono);font-size:10px;color:var(--faint);opacity:0;transition:opacity .15s}
-.card:hover .hint{opacity:1}
-.meta{display:flex;gap:14px;font-family:var(--mono);font-size:12px;color:var(--soft);margin-bottom:8px}
-.meta .n{color:var(--ink)}
-.last{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:#0d1119;border:1px solid var(--line);border-radius:8px;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bars{display:flex;gap:2px;margin-top:9px;height:14px}
-.bars i{flex:1;border-radius:2px;background:var(--line);min-width:3px}
-.bars i.hot{background:var(--run)}
-.bars i.end{background:var(--ok)}
-.empty{color:var(--faint);font-family:var(--mono);font-size:13px;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
+[hidden]{display:none!important}
+html{background:var(--page);overflow-x:clip;scroll-behavior:smooth}
+body{background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);min-height:100vh;overflow-x:clip}
+body.modal-open{overflow:hidden}
+button,input,select{font:inherit}
+button{color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
+.controls button:focus-visible,.controls input:focus-visible,.controls select:focus-visible,.panel button:focus-visible,.panel input:focus-visible,.panel select:focus-visible,.card:focus-visible{outline-color:var(--blue)}
 
-/* ---- detail modal ---- */
-.modal{position:fixed;inset:0;background:rgba(4,6,10,.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:4vh 4vw}
-.modal.open{display:flex}
-.mwin{background:var(--panel);border:1px solid #2a3448;border-radius:14px;width:min(1000px,100%);height:min(780px,92vh);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.55)}
-.mhead{padding:12px 16px;border-bottom:1px solid var(--line);flex:none}
-.mrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px}
-.mrow .tag{font-size:10px}
-.mstat{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
-.mrow.running .mstat{color:var(--run)}
-.mrow.done .mstat{color:var(--ok)}
-.mrow.failed .mstat{color:var(--err)}
-.mmeta{margin-left:auto;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mmeta .bad{color:var(--err)}
-#mclose{flex:none;background:#1d2330;border:1px solid #2a3448;color:var(--ink);padding:0 12px;height:28px;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:12px}
-#mclose:hover{background:var(--err);border-color:var(--err);color:#0b0e14}
-.mtitle{font-weight:600;font-size:15px;line-height:1.35;margin-top:7px;overflow-wrap:anywhere}
-.mscroll{overflow:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
-.panel{background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:11px 14px}
-.panel h3{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
-.goaltext{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
-.nowsay{color:var(--ink);font-size:13.5px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin:-2px -4px}
-.nowtool{font-family:var(--mono);font-size:12px;color:var(--run);margin-top:6px;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px;margin-left:-4px}
-.bump{animation:bump .6s ease}
-@keyframes bump{0%{background:rgba(122,162,255,.16)}100%{background:transparent}}
-#mchart{width:100%;height:110px;display:block}
-#mchart .g{stroke:var(--line);stroke-width:1}
-#mchart rect{fill:var(--run);opacity:.85;transition:y .5s ease,height .5s ease}
-#mchart .cum{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round;transition:d .5s ease}
-.legend{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:5px;display:flex;gap:14px}
-.legend .sw{display:inline-block;width:9px;height:9px;background:var(--run);border-radius:2px;margin-right:5px}
-.legend .ln{display:inline-block;width:14px;height:0;border-top:2px solid var(--gold);vertical-align:middle;margin-right:5px}
-#mtl{list-style:none;display:flex;flex-direction:column}
-.ev{display:grid;grid-template-columns:60px 62px 1fr;gap:8px;font-family:var(--mono);font-size:11.5px;line-height:1.45;padding:3px 5px;border-radius:6px}
-.ev .ts{color:var(--faint)}
-.ev .kk{font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding-top:1px}
-.ev .tx{color:var(--soft);overflow-wrap:anywhere}
-.ev .tx i{font-style:normal;color:var(--faint)}
-.ev-tool .kk{color:var(--run)} .ev-tool .tx{color:var(--ink)}
-.ev-result .kk{color:var(--faint)}
-.ev-result.bad{background:rgba(255,123,114,.07)} .ev-result.bad .kk,.ev-result.bad .tx{color:var(--err)}
-.ev-say .kk{color:var(--gold)} .ev-say .tx{color:var(--ink)}
-.ev-think .kk,.ev-think .tx{color:var(--faint)} .ev-think .tx{font-style:italic}
-.ev-final .kk{color:var(--ok)} .ev-user .kk{color:var(--gold)} .ev-start .kk{color:var(--ok)}
-.ev.in{animation:evin .35s ease}
-@keyframes evin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-.raw summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--faint);user-select:none}
-.raw summary:hover{color:var(--soft)}
-.raw pre{margin-top:8px;font-family:var(--mono);font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--soft);max-height:320px;overflow:auto;background:#0d1119;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* The page wrapper carries the reference teams-page blue and frame stroke. */
+.shell{position:relative;z-index:1;width:100%;min-height:100vh;margin:0;padding:0 var(--gutter) 64px;background:var(--page);border:5px solid var(--frame)}
+.hermes-web.hw-teams-page{background:var(--page)}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:center;gap:32px;padding:28px 0;border-bottom:1px solid var(--line)}
+.brand{min-width:0}
+.brand-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:0}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--paper);border-radius:0;background:transparent;color:var(--paper);font:200 24px/1 var(--display);letter-spacing:-.06em;box-shadow:none;flex:none}
+.brand-mark span{color:var(--paper)}
+.brand-wing{display:block;width:auto;height:78px;flex:none;margin:0 10px;transform:rotate(45deg)}
+.eyebrow,.header-credit{font:500 12px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.header-credit{margin-left:auto;color:var(--faint)}
+h1{max-width:900px;font:200 clamp(3rem,5vw,4.45rem)/1.02 var(--display);letter-spacing:-.055em;text-wrap:balance}
+h1 span{color:var(--paper);font-weight:200}
+.subtitle{max-width:680px;margin-top:16px;color:var(--soft);font:400 14px/21px var(--sans);text-wrap:pretty}
+.top-status{align-self:end;min-width:0}
+.status-card{padding:12px 14px;border:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+#live{display:flex;align-items:center;gap:9px;color:var(--soft);font:500 11px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#live i{width:9px;height:9px;border:1px solid var(--paper);border-radius:50%;background:transparent;display:inline-block;flex:none}
+#live.on i{background:var(--paper);animation:pulse 1.8s infinite}
+#live.stale i{background:transparent;border-style:dashed}
+#updated{display:block;margin-top:7px;color:var(--faint);font:400 10px/1.4 var(--sans)}
+.top-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.top-nav a,.footer-api-link,.api-key-fallback,.log-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 14px;border:1px solid var(--paper);border-radius:3px;background:transparent;color:var(--paper);font:500 13px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.top-nav a:hover,.top-nav a:focus-visible,.footer-api-link:hover,.footer-api-link:focus-visible,.api-key-fallback:hover,.api-key-fallback:focus-visible,.log-actions a:hover,.log-actions a:focus-visible{background:var(--paper);color:var(--blue)}
+
+/* Reference hero artwork: absolute, lightened stage behind the centered copy. */
+.landing-home{position:relative;z-index:10;width:calc(100% + var(--gutter) + var(--gutter));margin-left:calc(0px - var(--gutter));background:var(--bg)}
+.landing-stage{--landing-stage-display:clamp(64px,9.1vw,120px);isolation:isolate;background-color:var(--bg);background-image:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--deep) 30%,transparent) 42.06%,transparent 100%);background-repeat:no-repeat;background-size:100% 1361px;padding:118px 0 56px;position:relative;overflow:clip}
+.landing-stage-art{z-index:-1;aspect-ratio:1424/1789;mix-blend-mode:lighten;opacity:.4;pointer-events:none;width:max(1424px,calc(100% + 8px));margin:0;position:absolute;top:-174px;left:calc(50% - max(712px,50% + 4px) - 2px)}
+.landing-stage-art>img{width:100%;max-width:none;height:100%;display:block;object-fit:fill}
+.hw-hero-parallax{--py-hero:0px;--hw-hero-lag:1;transform:translate3d(0,var(--py-hero),0);will-change:transform}
+.landing-stage-column{width:min(calc(var(--content) + var(--gutter) + var(--gutter)),100%);margin:0 auto;padding:0 var(--gutter);text-align:center;flex-direction:column;align-items:center;display:flex}
+.landing-stage-title{max-width:none;margin:0;color:var(--ink);font:200 var(--landing-stage-display)/1.08 var(--display);letter-spacing:-.03em;text-transform:none;text-wrap:initial}
+.landing-stage-title>span{display:block;color:var(--paper);font-weight:200}
+.landing-stage-title>span:last-child{padding-right:.03em}
+.landing-stage-lede{max-width:450px;margin:40px 0 0;color:var(--ink);font:500 16px/1.5 var(--sans);letter-spacing:0;text-transform:none;text-wrap:pretty}
+.landing-stage-actions{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:12px;margin-top:40px;font-size:16px;line-height:20px;text-transform:none}
+.landing-stage-actions a{white-space:nowrap}
+.landing-stage-actions a:first-child{min-height:44px;padding:0 15px;border-color:transparent;border-radius:6px;background:color-mix(in srgb,var(--paper) 90%,transparent);color:var(--blue)}
+.landing-stage-actions a:first-child:hover,.landing-stage-actions a:first-child:focus-visible{background:var(--paper);color:var(--blue)}
+
+/* Pale reference content bands and the 1080px content column. */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;width:min(var(--content),100%);margin:28px auto 24px;padding:18px 20px;background:var(--paper);color:var(--blue);border-radius:5px 5px 0 0}
+.stat{position:relative;min-width:0;padding:0 18px;border:0;border-right:1px solid var(--blue);border-radius:0;background:transparent;box-shadow:none;transition:background .2s var(--ease)}
+.stat:last-child{border-right:0}
+.stat::after{display:none}
+.stat:hover{transform:none;border-color:var(--blue);background:rgba(0,0,242,.05);box-shadow:none}
+.stat-label{display:block;color:var(--blue);font:500 10px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.stat-value{display:block;margin-top:5px;color:var(--blue);font:200 36px/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat-note{display:block;margin-top:5px;color:rgba(0,0,242,.72);font:400 11px/1.4 var(--sans)}
+.stat.active .stat-value,.stat.done .stat-value,.stat.failed .stat-value,.stat.errors .stat-value,.stat.tools .stat-value{color:var(--blue)}
+.stat.failed .stat-label{text-decoration:underline}
+.controls{width:min(var(--content),100%);margin:0 auto 30px;padding:18px;border:1px solid var(--blue);border-radius:5px;background:var(--paper);color:var(--blue);box-shadow:none;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.controls:hover{transform:none;border-color:var(--blue);box-shadow:none}
+.controls-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.controls .eyebrow,#result-count{color:var(--blue)}
+#result-count{font:500 11px/1.4 var(--sans);white-space:nowrap}
+.filter-grid{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.control{display:flex;flex:1 1 150px;flex-direction:column;gap:5px;min-width:0;max-width:250px;padding:8px 10px;border:1px solid transparent;border-radius:3px;background:transparent;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.control:hover,.control:focus-within{transform:none;border-color:var(--blue);background:rgba(0,0,242,.06);box-shadow:none}
+.control.search-control{flex:2 1 320px;max-width:none}
+.control label,.control-label{color:var(--blue);font:500 10px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.control-button{flex:0 0 auto;max-width:none;padding-bottom:0;background:transparent}
+input,select{width:100%;height:40px;min-width:0;border:1px solid var(--blue);border-radius:3px;background:var(--paper);color:var(--blue);padding:0 12px;cursor:pointer;transition:border-color .2s var(--ease),background .2s var(--ease),color .2s var(--ease)}
+input{cursor:text}input::placeholder{color:rgba(0,0,242,.62)}
+input:hover,select:hover{transform:none;border-color:var(--blue);background:rgba(0,0,242,.05)}
+input:focus,select:focus{transform:none;border-color:var(--blue);background:var(--paper);box-shadow:none}
+select{max-width:190px}
+button{border:1px solid var(--blue);border-radius:3px;background:var(--blue);color:var(--paper);padding:8px 12px;font:500 12px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+button:hover,button:focus-visible:not(:disabled){background:var(--paper);border-color:var(--blue);color:var(--blue);transform:none;box-shadow:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+.motion-button{width:auto;min-height:36px;white-space:nowrap}
+.tab-button{width:auto;min-width:86px;min-height:34px}
+.copy-button{width:auto;min-height:36px;font-size:10px}
+#clear-filters{width:auto;min-height:40px;border-radius:3px;background:var(--blue);font:500 12px/1.2 var(--sans)}
+#clear-filters:hover,#clear-filters:focus,#clear-filters:focus-visible{width:auto;background:var(--paper);color:var(--blue);border-color:var(--blue);box-shadow:none}
+.view-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.shortcut-help{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;color:var(--blue);font:400 11px/1.5 var(--sans)}
+kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--blue);border-radius:0;background:transparent;color:var(--blue);font:500 10px/1.4 var(--mono);text-align:center}
+
+/* Board and complete, unclamped card content. */
+.board{width:min(var(--content),100%);min-width:0;margin:0 auto}
+.unit{min-width:0;margin-bottom:34px}
+.unit-head{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:10px;color:var(--soft)}
+.unit-identity{min-width:0}
+.unit-kicker{display:block;margin-bottom:3px;color:var(--faint);font:500 10px/1.4 var(--sans);letter-spacing:.13em;text-transform:uppercase}
+.unit-head b{display:block;color:var(--paper);font:400 12px/1.45 var(--mono);overflow-wrap:anywhere;word-break:break-word}
+.unit-count{color:var(--faint);font:400 11px/1.4 var(--sans);white-space:nowrap}
+.unit-progress{height:4px;margin-bottom:16px;overflow:hidden;border-radius:0;background:var(--line)}
+.unit-progress i{display:block;height:100%;border-radius:0;background:var(--paper);transition:width .5s var(--ease);box-shadow:none}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.card{position:relative;isolation:isolate;min-width:0;overflow:hidden;padding:20px;border:1px solid var(--paper);border-radius:0;background:var(--paper);color:var(--blue);box-shadow:none;cursor:pointer;transition:border-color .2s var(--ease),background .2s var(--ease);animation:none}
+.card::before{display:none}
+.card:hover,.card:focus,.card:focus-visible{transform:none;border-color:var(--blue);background:var(--paper);color:var(--blue);box-shadow:none}
+.card.running{border:2px solid var(--paper)}
+.card.failed{border:1px dashed var(--paper)}
+.card-top{display:flex;align-items:center;gap:9px;min-width:0}
+.dot{width:9px;height:9px;border:1px solid var(--blue);border-radius:50%;background:transparent;flex:none}
+.running .dot{background:var(--blue);animation:pulse 1.4s infinite}
+.done .dot{background:transparent;border-style:solid}
+.failed .dot{background:transparent;border-style:dashed}
+.tag{display:inline-block;max-width:100%;padding:3px 8px;border:1px solid var(--blue);border-radius:0;background:transparent;color:var(--blue);font:500 10px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.07em;overflow-wrap:anywhere}
+.status-pill{margin-left:auto;flex:none;font:500 10px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
+.status-pill.running{font-weight:400}.status-pill.done{font-weight:600}.status-pill.failed{text-decoration:underline}
+.title{margin:17px 0 18px;padding-bottom:4px;color:var(--blue);font:300 clamp(20px,2vw,28px)/1.2 var(--display);letter-spacing:-.025em;overflow-wrap:anywhere;word-break:break-word;white-space:normal;text-wrap:pretty}
+.card-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:16px}
+.metric{min-width:0;border-top:1px solid var(--blue);padding-top:8px}
+.metric b{display:block;color:var(--blue);font:300 20px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.metric small{display:block;margin-top:2px;color:rgba(0,0,242,.72);font:500 9px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.metric.error-count b{color:var(--blue);text-decoration:underline}
+.identity{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-block;max-width:100%;padding:4px 9px;border:1px solid var(--blue);border-radius:0;background:transparent;color:var(--blue);font:400 10px/1.4 var(--mono);overflow-wrap:anywhere;word-break:break-word}
+.chip.model,.chip.provider{color:var(--blue);border-color:var(--blue)}
+.ids{display:grid;gap:4px;min-width:0;margin-bottom:14px;color:rgba(0,0,242,.72);font:400 10px/1.5 var(--mono)}
+.ids span{overflow-wrap:anywhere;word-break:break-word}.ids b{color:var(--blue);font-weight:500}
+.card-usage{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--blue);border-bottom:1px solid var(--blue);color:rgba(0,0,242,.72);font:400 10px/1.4 var(--sans)}
+.card-usage span{min-width:0;overflow-wrap:anywhere}.card-usage b{color:var(--blue);font-weight:500}
+.action{margin-top:14px;padding:12px 14px;border:1px solid var(--blue);border-radius:0;background:rgba(0,0,242,.05);min-width:0}
+.action-label{display:block;margin-bottom:4px;color:var(--blue);font:500 9px/1.4 var(--sans);letter-spacing:.11em;text-transform:uppercase}
+.action p{color:var(--blue);font-size:13px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+.human-card p{margin-top:7px;color:var(--blue);font-size:12px;line-height:1.55}
+.human-card p b{display:block;color:var(--blue);font:500 9px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.activity{margin-top:15px}
+.activity-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:var(--blue);font:500 9px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.sparkline{display:flex;align-items:end;gap:3px;height:34px;min-width:0}
+.sparkline i{display:block;flex:1;min-width:2px;max-width:22px;min-height:3px;border-radius:0;background:rgba(0,0,242,.25);transition:height .3s var(--ease);animation:none;box-shadow:none}
+.sparkline i.hot{background:var(--blue)}.sparkline i.end{background:var(--blue)}.sparkline i.failed{background:transparent;border:1px dashed var(--blue)}
+.card-footer{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--blue);color:rgba(0,0,242,.72);font:400 10px/1.45 var(--sans)}
+.card-footer .cwd{min-width:0;overflow-wrap:anywhere;word-break:break-word}.card-footer .open-hint{color:var(--blue);flex:none;white-space:nowrap}
+.empty{padding:48px 24px;border:1px dashed var(--paper);border-radius:0;background:transparent;color:var(--soft);font:12px/1.6 var(--sans);text-align:center}
+
+/* Detail dialog: same reference frame and pale panels, with all existing tabs intact. */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,242,.82);backdrop-filter:none}
+.modal.open{display:flex;animation:none}
+.mwin{display:flex;flex-direction:column;width:min(1180px,100%);height:min(900px,94vh);min-width:0;overflow:hidden;border:5px solid var(--paper);border-radius:5px;background:var(--page);box-shadow:none;animation:none}
+.mwin.expanded{width:min(1500px,100%);height:96vh}
+.mhead{flex:none;min-width:0;padding:20px 24px 18px;border-bottom:1px solid var(--line)}
+.mrow{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.mstat{flex:none;color:var(--soft);font:500 10px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.09em}
+.mrow.running .mstat{color:var(--paper)}.mrow.done .mstat{color:var(--paper);font-weight:600}.mrow.failed .mstat{color:var(--paper);text-decoration:underline}
+.mmeta{max-width:52%;margin-left:auto;color:var(--faint);font:400 10px/1.5 var(--sans);text-align:right;overflow-wrap:anywhere}
+#expand-details,#mclose{flex:none;min-height:34px;margin-left:0;padding:7px 10px;border-color:var(--paper);background:transparent;color:var(--paper);font:500 11px/1.2 var(--sans)}
+#expand-details:hover,#expand-details:focus-visible,#mclose:hover,#mclose:focus-visible{width:auto;background:var(--paper);color:var(--blue);border-color:var(--paper);transform:none;box-shadow:none}
+.mtitle{margin-top:14px;color:var(--paper);font:200 clamp(24px,2.8vw,36px)/1.2 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere;word-break:break-word;white-space:normal;text-wrap:pretty}
+.mscroll{display:flex;flex:1;flex-direction:column;gap:14px;min-height:0;min-width:0;overflow:auto;padding:20px 24px 28px}
+.tab-list{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 8px;background:var(--page)}
+.tab-button{background:transparent;color:var(--paper);border-color:var(--line)}
+.tab-button:hover,.tab-button:focus-visible{background:var(--paper);color:var(--blue);border-color:var(--paper)}
+.tab-button[aria-selected="true"]{background:var(--paper);border-color:var(--paper);color:var(--blue)}
+.tab-panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{min-width:0;padding:16px;border:1px solid var(--blue);border-radius:0;background:var(--paper);color:var(--blue);box-shadow:none;transition:border-color .2s var(--ease),background .2s var(--ease)}
+.panel:hover{transform:none;border-color:var(--blue);box-shadow:none}
+.panel h3{color:var(--blue);font:500 10px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.panel-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.panel-heading span{color:rgba(0,0,242,.72);font:400 10px/1.4 var(--sans)}
+.metadata-grid,.usage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 18px}
+.meta-item{min-width:0;border-top:1px solid var(--blue);padding-top:8px}
+.meta-label{display:block;margin-bottom:3px;color:var(--blue);font:500 9px/1.4 var(--sans);letter-spacing:.09em;text-transform:uppercase}
+.meta-value{display:block;color:var(--blue);font:400 11px/1.5 var(--mono);overflow-wrap:anywhere;word-break:break-word}
+.meta-value.unknown{color:rgba(0,0,242,.62)}.meta-value.error{color:var(--blue);text-decoration:underline}.meta-value.ok{color:var(--blue);font-weight:600}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.goaltext{color:var(--blue);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.nowsay{color:var(--blue);font-size:15px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
+.nowtool{margin-top:10px;color:var(--blue);font:11px/1.55 var(--mono);overflow-wrap:anywhere;word-break:break-word}
+.bump{animation:none}
+#mchart{display:block;width:100%;height:140px;overflow:visible}
+#mchart .grid{stroke:rgba(0,0,242,.25);stroke-width:1}#mchart rect{fill:var(--blue);opacity:.85;transition:none}
+#mchart .cum{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.legend{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:8px;color:var(--blue);font:400 10px/1.4 var(--sans)}
+.legend .sw{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:0;background:var(--blue)}
+.legend .ln{display:inline-block;width:14px;height:0;margin-right:5px;border-top:2px solid var(--blue);vertical-align:middle}
+#chart-summary{margin-left:auto;color:var(--blue)}
+#mtl{display:flex;flex-direction:column;gap:3px;list-style:none}
+.ev{display:grid;grid-template-columns:70px 72px minmax(0,1fr);gap:10px;min-width:0;padding:7px 8px;border-radius:0;font:11px/1.5 var(--mono);color:var(--blue)}
+.ev .ts{color:rgba(0,0,242,.68)}.ev .kk{padding-top:2px;color:var(--blue);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+.ev .tx{color:var(--blue);overflow-wrap:anywhere;word-break:break-word}.ev .tx i{color:rgba(0,0,242,.68);font-style:normal}
+.ev-tool .kk{color:var(--blue)}.ev-tool .tx{color:var(--blue)}
+.ev-result .kk{color:var(--blue)}.ev-result.bad{background:rgba(0,0,242,.08)}.ev-result.bad .kk,.ev-result.bad .tx{color:var(--blue);text-decoration:underline}
+.ev-say .kk{color:var(--blue)}.ev-say .tx{color:var(--blue)}.ev-think .kk,.ev-think .tx{color:rgba(0,0,242,.68)}.ev-think .tx{font-style:italic}
+.ev-final .kk{color:var(--blue);font-weight:600}.ev-user .kk{color:var(--blue)}.ev-start .kk{color:var(--blue)}
+.ev.in{animation:none}
+.empty-row{padding:6px;color:var(--blue);font:11px var(--sans)}
+.raw{padding:0;overflow:hidden;background:var(--page);color:var(--paper);border-color:var(--paper)}
+.raw summary{display:flex;align-items:center;width:auto;max-width:100%;min-height:44px;padding:0 18px;color:var(--paper);font:500 11px/1.4 var(--sans);cursor:pointer;list-style:none;user-select:none;transition:background .2s var(--ease),color .2s var(--ease)}
+.raw summary::-webkit-details-marker{display:none}.raw summary::after{content:"＋";margin-left:auto;color:var(--paper)}
+.raw[open] summary::after{content:"−"}
+.raw summary:hover,.raw summary:focus,.raw summary:focus-visible{width:auto;transform:none;color:var(--blue);background:var(--paper);box-shadow:none}
+.raw pre{max-height:360px;margin:0 18px 18px;padding:14px;overflow:auto;border:1px solid var(--paper);border-radius:0;background:var(--page);color:var(--paper);font:11px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.human-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.human-grid>div{min-width:0;border-top:1px solid var(--blue);padding-top:10px}
+.human-label{display:block;margin-bottom:4px;color:var(--blue);font:500 9px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.human-grid p{color:var(--blue);font-size:13px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+#human-source{color:rgba(0,0,242,.72);font:400 10px/1.4 var(--sans)}
+.copy-actions,.log-actions{display:flex;flex-wrap:wrap;gap:8px}
+.usage-note{margin-top:14px;color:var(--blue);font-size:12px}
+.api-key-fallback{margin-top:14px;border-color:var(--blue);background:var(--blue);color:var(--paper)}
+.api-key-fallback:hover,.api-key-fallback:focus-visible{background:var(--paper);color:var(--blue)}
+.log-actions a{border-color:var(--paper);background:transparent;color:var(--paper)}
+.log-actions a:hover,.log-actions a:focus-visible{background:var(--paper);color:var(--blue)}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;width:min(var(--content),100%);margin:42px auto 0;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font:400 11px/1.5 var(--sans)}
+.footer-brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.footer-wordmark{font:200 20px/1.2 var(--display);color:var(--paper)}
+.footer-credit{font:500 10px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (max-width:1100px){
+  .topbar{grid-template-columns:minmax(0,1fr) minmax(200px,250px)}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}.stat:nth-child(3){border-right:0}
+  .metadata-grid,.usage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.human-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .control{max-width:none}.control.search-control{flex-basis:100%}
+}
+@media (max-width:800px){
+  .shell{padding-top:0}.topbar{grid-template-columns:1fr;gap:20px;padding-top:28px}.top-status{min-width:0}.status-card{width:100%}
+  h1{max-width:680px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{border-right:0;border-bottom:1px solid var(--blue)}
+  .cards{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr}.metadata-grid,.usage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.human-grid{grid-template-columns:1fr}
+  .control{flex-basis:calc(50% - 5px)}.control.search-control{flex-basis:100%}.control-button{flex-basis:100%}
+  .modal{padding:0}.mwin{width:100%;height:100vh;height:100dvh;border-width:0;border-radius:0}.mwin.expanded{height:100dvh}.mhead{padding:18px}.mscroll{padding:16px 18px 24px}
+}
+@media (max-width:767px){
+  .landing-stage{--landing-stage-display:clamp(3.25rem,8.2vw,108px);padding-top:56px;padding-bottom:40px}
+  .landing-stage-lede,.landing-stage-actions{margin-top:28px}
+}
+@media (max-width:540px){
+  .shell{--gutter:14px;padding-right:14px;padding-left:14px;border-width:3px}h1{font-size:2.65rem}.brand-line{margin-bottom:0}.brand-mark{width:40px;height:40px}.header-credit{margin-left:0}
+  .landing-stage-actions{gap:12px}.top-nav a{font-size:11px;padding:7px 9px}
+  .stats{gap:0;padding:14px 12px}.stat{padding:0 10px}.stat-value{font-size:30px}.controls{padding:14px}.controls-heading{align-items:flex-start;flex-direction:column;gap:5px}
+  .card{padding:18px}.card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.card-footer{flex-direction:column;gap:5px}.card-footer .open-hint{align-self:flex-start}
+  .metadata-grid,.usage-grid{grid-template-columns:1fr}.mmeta{display:none}.mrow{flex-wrap:wrap}.mstat{margin-left:auto}#mclose{margin-left:0}
+  .panel{padding:15px}.raw summary{padding:0 15px}.raw pre{margin:0 15px 15px}.ev{grid-template-columns:56px 58px minmax(0,1fr);gap:6px;font-size:10px}
+  .footer{align-items:flex-start;flex-direction:column}.footer-brand{gap:6px}
+  .landing-stage{padding-bottom:32px}
+}
+@media (max-width:390px){.cards{grid-template-columns:minmax(0,1fr)}.stat-note{font-size:10px}.card-usage{flex-direction:column;gap:4px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .card:hover,.card:focus,.card:focus-visible,.control:hover,.control:focus-within,.stat:hover,.controls:hover,.panel:hover,input:hover,select:hover,input:focus,select:focus,button:hover,button:focus,.top-nav a:hover,.top-nav a:focus-visible,.footer-api-link:hover,.footer-api-link:focus-visible,.api-key-fallback:hover,.api-key-fallback:focus-visible,.log-actions a:hover,.log-actions a:focus-visible,.raw summary:hover,.raw summary:focus{transform:none!important}
+}
+
 </style>
 </head>
 <body>
-<div class="top">
-  <h1>subagent dashboard</h1>
-  <span class="sub">click a card for what it's doing · esc closes</span>
-  <span id="live"><i></i>polling…</span>
-</div>
-<main id="main"><div class="empty">waiting for agents-state.json …</div></main>
 
-<div class="modal" id="modal">
-  <div class="mwin">
+<div class="shell hermes-web hw-teams-page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-line"><span class="brand-mark" aria-hidden="true">dx<span>/</span></span><img class="brand-wing" src="assets/hermes-wing.svg" alt="" width="391" height="785"><span class="eyebrow">dxvidak / agent mission control</span><span class="header-credit">dgov / dxvidak</span></div>
+    </div>
+    <div class="top-status">
+      <div class="status-card">
+        <span id="live" role="status"><i aria-hidden="true"></i><span id="live-text">polling…</span></span>
+        <span id="updated">waiting for first snapshot</span>
+      </div>
+    </div>
+  </header>
+  <div class="landing-home">
+    <section class="landing-stage" aria-label="dxvidak agent mission control">
+      <figure class="landing-stage-art" aria-hidden="true">
+        <img class="hw-hero-parallax" src="assets/hero-stage.webp" srcset="assets/hero-stage-sm.webp 1424w, assets/hero-stage.webp 2136w" sizes="(max-width: 767px) 890px, 1424px" alt="" width="1424" height="1789" loading="eager" fetchpriority="high" decoding="async">
+      </figure>
+      <div class="landing-stage-column">
+        <h1 class="landing-stage-title" data-type-role="hero"><span>dxvidak</span> <span>Dashboard</span></h1>
+        <p class="subtitle landing-stage-lede" data-type-role="copy">Agent mission control · live delegation health, identity, usage, and activity. Select any agent to inspect its complete transcript.</p>
+        <nav class="top-nav landing-stage-actions" aria-label="Dashboard navigation"><a href="#stats">Live stats</a><a href="#main">Agents</a><a href="https://futurelab.robo4you.at/" target="_blank" rel="noopener noreferrer">API Key dashboard ↗</a></nav>
+      </div>
+    </section>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Aggregate live statistics">
+    <div class="stat active" data-stat="active"><span class="stat-label">Active</span><span class="stat-value" id="stat-active">0</span><span class="stat-note">running now</span></div>
+    <div class="stat done" data-stat="done"><span class="stat-label">Done</span><span class="stat-value" id="stat-done">0</span><span class="stat-note">completed tasks</span></div>
+    <div class="stat failed" data-stat="failed"><span class="stat-label">Failed</span><span class="stat-value" id="stat-failed">0</span><span class="stat-note">need attention</span></div>
+    <div class="stat tools" data-stat="tools"><span class="stat-label">Tool calls</span><span class="stat-value" id="stat-tools">0</span><span class="stat-note">parsed activity</span></div>
+    <div class="stat errors" data-stat="errors"><span class="stat-label">Errors</span><span class="stat-value" id="stat-errors">0</span><span class="stat-note">tool failures</span></div>
+  </section>
+
+  <section class="controls" aria-label="Filter subagents">
+    <div class="controls-heading"><span class="eyebrow">Find an agent</span><span id="result-count" aria-live="polite">0 agents</span></div>
+    <div class="filter-grid">
+      <div class="control search-control"><label for="search">Search</label><input id="search" type="search" placeholder="title, goal, model, session, cwd…" autocomplete="off"></div>
+      <div class="control"><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option value="running">Active</option><option value="done">Done</option><option value="failed">Failed</option></select></div>
+      <div class="control"><label for="role-filter">Role</label><select id="role-filter"><option value="all">All roles</option></select></div>
+      <div class="control"><label for="model-filter">Model</label><select id="model-filter"><option value="all">All models</option></select></div>
+      <div class="control"><label for="sort-by">Sort</label><select id="sort-by"><option value="recent">Last activity</option><option value="status">Status</option><option value="title">Title</option><option value="tools">Tool calls</option><option value="elapsed">Elapsed</option></select></div>
+      <div class="control control-button"><span class="control-label">Reset view</span><button id="clear-filters" type="button">Clear filters <span aria-hidden="true">↗</span></button></div>
+    </div>
+    <div class="view-actions">
+      <button id="pause-updates" class="motion-button" type="button" aria-pressed="false" aria-keyshortcuts="p">Pause updates</button>
+      <button id="export-state" class="motion-button" type="button" aria-keyshortcuts="e" disabled>Export JSON</button>
+      <button id="shortcuts-toggle" class="motion-button" type="button" aria-expanded="false" aria-controls="shortcut-help" aria-keyshortcuts="?">Shortcuts ?</button>
+    </div>
+    <div id="shortcut-help" class="shortcut-help" hidden><span><kbd>/</kbd> search</span><span><kbd>p</kbd> pause / resume</span><span><kbd>e</kbd> export JSON</span><span><kbd>d</kbd> expand details</span><span><kbd>1</kbd>–<kbd>4</kbd> detail tabs</span><span><kbd>Esc</kbd> close</span></div>
+  </section>
+
+  <main id="main"><div class="board" id="board" aria-busy="true"><div class="empty">waiting for agents-state.json …</div></div></main>
+  <footer class="footer">
+    <div class="footer-brand"><span class="footer-wordmark">dxvidak Dashboard</span><span class="footer-credit">dgov / dxvidak</span></div>
+    <span>agent mission control</span>
+    <a class="footer-api-link" href="https://futurelab.robo4you.at/" target="_blank" rel="noopener noreferrer">API Key dashboard ↗</a>
+  </footer>
+</div>
+
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="mwin" role="dialog" aria-modal="true" aria-labelledby="mtitle">
     <div class="mhead">
       <div class="mrow" id="mrow">
-        <span class="dot"></span>
-        <span class="tag" id="mrole"></span>
-        <span class="mstat" id="mstat"></span>
+        <span class="dot" aria-hidden="true"></span><span class="tag" id="mrole"></span><span class="mstat" id="mstat"></span>
         <span class="mmeta" id="mmeta"></span>
-        <button id="mclose">close</button>
+        <button id="expand-details" class="motion-button" type="button" aria-pressed="false" aria-keyshortcuts="d">Expand</button>
+        <button id="mclose" type="button" aria-label="Close details">close ×</button>
       </div>
-      <div class="mtitle" id="mtitle"></div>
+      <h2 class="mtitle" id="mtitle"></h2>
     </div>
     <div class="mscroll">
-      <section class="panel"><h3>task</h3><p class="goaltext" id="mgoal"></p></section>
-      <section class="panel"><h3>right now</h3>
-        <p class="nowsay" id="mnow">—</p>
-        <p class="nowtool" id="mtool">—</p>
+      <div class="tab-list" role="tablist" aria-label="Agent detail views">
+        <button id="tab-overview" class="tab-button motion-button" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview">Overview</button>
+        <button id="tab-activity" class="tab-button motion-button" type="button" role="tab" aria-selected="false" aria-controls="panel-activity" data-tab="activity" tabindex="-1">Activity</button>
+        <button id="tab-usage" class="tab-button motion-button" type="button" role="tab" aria-selected="false" aria-controls="panel-usage" data-tab="usage" tabindex="-1">Usage</button>
+        <button id="tab-raw" class="tab-button motion-button" type="button" role="tab" aria-selected="false" aria-controls="panel-raw" data-tab="raw" tabindex="-1">Raw log</button>
+      </div>
+      <section class="tab-panel" id="panel-overview" data-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+        <section class="panel"><div class="panel-heading"><h3>metadata &amp; usage</h3><span>safe session fields</span></div><dl class="metadata-grid" id="metadata-grid"></dl></section>
+        <section class="panel"><h3>full goal</h3><p class="goaltext" id="mgoal"></p></section>
+        <section class="panel human-panel" aria-labelledby="human-heading">
+          <div class="panel-heading"><h3 id="human-heading">what am I doing right now?</h3><span id="human-source">source: transcript / goal</span></div>
+          <div class="human-grid">
+            <div><span class="human-label">current action</span><p id="human-action">no current action reported</p></div>
+            <div><span class="human-label">latest stated thought / progress</span><p id="human-progress">no progress stated yet</p></div>
+            <div><span class="human-label">plan / next step</span><p id="human-plan">plan not stated yet</p></div>
+          </div>
+        </section>
+        <div class="copy-actions" aria-label="Copy agent identifiers">
+          <button id="copy-subagent" class="copy-button motion-button" type="button" data-copy-field="subagent_id" disabled>Copy subagent ID</button>
+          <button id="copy-session" class="copy-button motion-button" type="button" data-copy-field="session_id" disabled>Copy session ID</button>
+          <button id="copy-delegation" class="copy-button motion-button" type="button" data-copy-field="delegation_id" disabled>Copy delegation ID</button>
+        </div>
       </section>
-      <section class="panel"><h3>cadence · last 10 min</h3>
-        <svg id="mchart" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="legend"><span><span class="sw"></span>tool calls / 30s</span><span><span class="ln"></span>cumulative</span></div>
+      <section class="tab-panel" id="panel-activity" data-panel="activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+        <div class="detail-grid">
+          <section class="panel"><h3>right now</h3><p class="nowsay" id="mnow">—</p><p class="nowtool" id="mtool">—</p></section>
+          <section class="panel"><h3>activity timeline</h3><ol id="mtl"></ol></section>
+        </div>
+        <section class="panel"><div class="panel-heading"><h3>cadence · last 10 min</h3><span>30 second buckets</span></div>
+          <svg id="mchart" viewBox="0 0 400 120" preserveAspectRatio="none" role="img" aria-label="Tool call cadence and cumulative activity"></svg>
+          <div class="legend"><span><span class="sw"></span>tool calls / 30s</span><span><span class="ln"></span>cumulative</span><span id="chart-summary"></span></div>
+        </section>
       </section>
-      <section class="panel"><h3>activity</h3><ol id="mtl"></ol></section>
-      <details class="raw" id="praw"><summary>raw log</summary><pre id="mlog"></pre></details>
+      <section class="tab-panel" id="panel-usage" data-panel="usage" role="tabpanel" aria-labelledby="tab-usage" hidden>
+        <section class="panel"><div class="panel-heading"><h3>API Key Token Usage</h3><span>local session model usage</span></div><dl id="usage-grid" class="usage-grid" aria-live="polite"></dl><p id="usage-note" class="usage-note"></p><a id="api-key-fallback" class="api-key-fallback" href="https://futurelab.robo4you.at/" target="_blank" rel="noopener noreferrer" hidden>Usage not available locally · open API Key dashboard ↗</a></section>
+      </section>
+      <section class="tab-panel" id="panel-raw" data-panel="raw" role="tabpanel" aria-labelledby="tab-raw" hidden>
+        <details class="panel raw" id="praw" open><summary>raw log · live mirror</summary><pre id="mlog" tabindex="0"></pre></details>
+        <div class="log-actions"><a id="open-log" href="#" target="_blank" rel="noopener noreferrer" hidden>Open log ↗</a><a id="download-log" href="#" download hidden>Download log ↓</a></div>
+      </section>
     </div>
   </div>
 </div>
-
+<noscript><div class="shell"><div class="empty">JavaScript is required to poll the live agent snapshot.</div></div></noscript>
 <script>
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function fmtAge(s){ if(s==null) return '—'; if(s<60) return s+'s'; const m=Math.floor(s/60);
-  return m<60 ? m+'m '+(s%60)+'s' : Math.floor(m/60)+'h '+(m%60)+'m'; }
 
-const hist = {};          // key -> cumulative tool-count history (card sparkline)
-const tasksByKey = {};    // key -> latest task object seen in state
-let openKey = null;       // card whose modal is open (null = closed)
-let openTask = null;      // last data rendered into the modal
-const tlRows = new Map(); // event ordinal -> <li> element (kept across ticks, no swap)
-let chart = null;         // chart element refs, built once
-let rawTimer = null;
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const tasksByKey = new Map();
+const taskUnits = new Map();
+const hist = new Map();
+const tlRows = new Map();
+let latestUnits = [];
+let latestEntries = [];
+let openKey = null;
+let openTask = null;
+let openUnit = null;
+let lastFocus = null;
+let chart = null;
+let rawGeneration = 0;
+let ticking = false;
+let latestState = null;
+let paused = false;
+let activeTab = 'overview';
+
+function number(value) { if (value == null || value === '' || typeof value === 'boolean') return 0; const n = Number(value); return Number.isFinite(n) ? n : 0; }
+function fmtAge(seconds) {
+  if (seconds == null || !Number.isFinite(Number(seconds))) return '—';
+  const value = Math.max(0, Math.floor(Number(seconds)));
+  if (value < 60) return value + 's';
+  const minutes = Math.floor(value / 60);
+  if (minutes < 60) return minutes + 'm ' + (value % 60) + 's';
+  return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
+}
+function fmtNumber(value) {
+  if (value == null || value === '' || !Number.isFinite(Number(value))) return '—';
+  return Number(value).toLocaleString();
+}
+function fmtCost(value, basis) {
+  if (value == null || value === '' || !Number.isFinite(Number(value))) return '—';
+  const suffix = basis ? ' · ' + basis : '';
+  return '$' + Number(value).toFixed(Number(value) < 1 ? 4 : 2) + suffix;
+}
+function display(value) { return value == null || value === '' ? 'unknown' : String(value); }
+function statusKind(task) {
+  const status = String(task.status || '').toLowerCase();
+  if (status === 'running' || status === 'active') return 'running';
+  if (['failed', 'error', 'interrupted', 'stalled', 'unknown'].includes(status) || number(task.fails) > 0) return 'failed';
+  return 'done';
+}
+function statusLabel(task) {
+  const kind = statusKind(task);
+  if (kind === 'running') return 'working';
+  if (kind === 'failed') return String(task.status || 'failed');
+  return String(task.status || 'done') === 'completed' ? 'done ✓' : String(task.status || 'done');
+}
+function taskTitle(task) { return task.title || task.name || task.label || 'Untitled task'; }
+function taskKey(unit, task) { return String(unit.deleg) + '::' + String(task.id); }
 
 // ---------- modal: chart ----------
-function buildChart(){
-  const svg = $('mchart'), NS = 'http://www.w3.org/2000/svg', W = 400, H = 110, N = 20;
-  const base = document.createElementNS(NS,'line');
-  base.setAttribute('class','g'); base.setAttribute('x1',0); base.setAttribute('x2',W);
-  base.setAttribute('y1',H-3.5); base.setAttribute('y2',H-3.5);
-  svg.appendChild(base);
-  const rects = [];
-  for(let i=0;i<N;i++){
-    const r = document.createElementNS(NS,'rect');
-    r.setAttribute('x', i*(W/N)+2); r.setAttribute('width', W/N-4);
-    r.setAttribute('y', H-4); r.setAttribute('height', 0); r.setAttribute('rx', 2);
-    r.appendChild(document.createElementNS(NS,'title'));
-    svg.appendChild(r); rects.push(r);
+function buildChart() {
+  const svg = $('mchart'), W = 400, H = 120, N = 20;
+  svg.replaceChildren();
+  for (let i = 1; i <= 3; i++) {
+    const line = document.createElementNS(NS, 'line');
+    line.setAttribute('class', 'grid'); line.setAttribute('x1', 0); line.setAttribute('x2', W);
+    line.setAttribute('y1', i * (H - 8) / 4); line.setAttribute('y2', i * (H - 8) / 4);
+    svg.appendChild(line);
   }
-  const path = document.createElementNS(NS,'path');
-  path.setAttribute('class','cum');
-  svg.appendChild(path);
+  const rects = [];
+  for (let i = 0; i < N; i++) {
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('x', i * (W / N) + 2); rect.setAttribute('width', W / N - 4);
+    rect.setAttribute('y', H - 4); rect.setAttribute('height', 0); rect.setAttribute('rx', 2);
+    rect.appendChild(document.createElementNS(NS, 'title'));
+    svg.appendChild(rect); rects.push(rect);
+  }
+  const path = document.createElementNS(NS, 'path'); path.setAttribute('class', 'cum'); svg.appendChild(path);
   chart = {rects, path, H, W, N};
 }
-function updateChart(t){
-  if(!chart) return;
-  const b = t.buckets || [];
-  const bs = t.bucket_s || 30, n = Math.min(b.length, chart.N);
-  const H = chart.H, max = Math.max(...b.slice(0,chart.N), 1);
-  chart.rects.forEach((r,i)=>{
-    const v = i < n ? b[i] : 0, h = Math.round(v/max*(H-24));
-    r.setAttribute('y', H-4-h); r.setAttribute('height', h);
-    const ago = ((n-1-i)+0.5)*bs/60;
-    r.firstChild.textContent = v+' tool calls · '+ (ago < 0.75 ? 'last '+Math.round(ago*60)+'s' : '~'+ago.toFixed(1)+' min') +' ago';
+function updateChart(task) {
+  if (!chart) return;
+  const buckets = Array.isArray(task.buckets) ? task.buckets.map(number) : [];
+  const bucketSeconds = number(task.bucket_s) || 30, n = Math.min(buckets.length, chart.N);
+  const H = chart.H, max = Math.max(...buckets.slice(0, chart.N), 1);
+  chart.rects.forEach((rect, i) => {
+    const value = i < n ? buckets[i] : 0, height = Math.round(value / max * (H - 26));
+    rect.setAttribute('y', H - 4 - height); rect.setAttribute('height', height);
+    const ago = ((n - 1 - i) + 0.5) * bucketSeconds / 60;
+    rect.firstChild.textContent = value + ' tool calls · ' + (ago < 0.75 ? 'last ' + Math.round(ago * 60) + 's' : '~' + ago.toFixed(1) + ' min') + ' ago';
   });
-  let acc = 0; const cum = b.map(v=>acc+=v), cmax = Math.max(acc,1);
-  let d = '';
-  for(let i=0;i<n;i++){
-    const x = (i+0.5)*(chart.W/chart.N), y = H-4-(cum[i]/cmax)*(H-24);
-    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  let total = 0; const cumulative = buckets.slice(0, n).map(value => total += value);
+  const cumulativeMax = Math.max(total, 1); let path = '';
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * (chart.W / chart.N), y = H - 4 - (cumulative[i] / cumulativeMax) * (H - 26);
+    path += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
   }
-  chart.path.setAttribute('d', d || 'M0 0');
+  chart.path.setAttribute('d', path || 'M0 0');
+  $('chart-summary').textContent = total ? total + ' calls in window' : 'no tool activity in window';
 }
 
 // ---------- modal: timeline ----------
-function evNode(ev){
+function evNode(event) {
   const li = document.createElement('li');
-  li.className = 'ev ev-'+ev.k + (ev.k==='result' && !ev.ok ? ' bad' : '');
-  const ts = document.createElement('span'); ts.className='ts'; ts.textContent = ev.t;
-  const kk = document.createElement('span'); kk.className='kk'; kk.textContent = ev.k==='result' ? (ev.ok?'ok':'error') : ev.k;
-  const tx = document.createElement('span'); tx.className='tx';
-  if(ev.k === 'tool'){
-    tx.textContent = '\u2192 '+(ev.tool||'')+'(';
-    const a = document.createElement('i'); a.textContent = (ev.label||'')+')'; tx.appendChild(a);
-  } else if(ev.k === 'result'){
-    tx.textContent = (ev.tool||'') + (ev.dur!=null ? ' · '+ev.dur+'s' : '');
-  } else {
-    tx.textContent = ev.label || '';
-  }
-  li.append(ts,kk,tx);
-  return li;
+  li.className = 'ev ev-' + event.k + (event.k === 'result' && !event.ok ? ' bad' : '');
+  const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = event.t || '';
+  const kind = document.createElement('span'); kind.className = 'kk'; kind.textContent = event.k === 'result' ? (event.ok ? 'ok' : 'error') : (event.k || 'event');
+  const tx = document.createElement('span'); tx.className = 'tx';
+  if (event.k === 'tool') {
+    tx.textContent = '→ ' + (event.tool || '') + '(';
+    const label = document.createElement('i'); label.textContent = (event.label || '') + ')'; tx.appendChild(label);
+  } else if (event.k === 'result') {
+    tx.textContent = (event.tool || '') + (event.dur != null ? ' · ' + event.dur + 's' : '');
+  } else tx.textContent = event.label || '';
+  li.append(ts, kind, tx); return li;
 }
-function updateTimeline(t){
-  const ol = $('mtl'), evs = t.events || [];
-  const live = new Set(evs.map(e=>e.i));
-  for(const [i,el] of tlRows){ if(!live.has(i)){ el.remove(); tlRows.delete(i); } }
-  for(const ev of evs){                     // newest first; appendChild reorders in place
-    let row = tlRows.get(ev.i);
-    if(!row){ row = evNode(ev); row.classList.add('in'); tlRows.set(ev.i,row); }
-    ol.appendChild(row);
+function updateTimeline(task) {
+  const list = $('mtl'), events = Array.isArray(task.events) ? task.events : [];
+  if (!events.length) { tlRows.clear(); list.innerHTML = '<li class="empty-row">no parsed events</li>'; return; }
+  const live = new Set(events.map(event => event.i));
+  list.querySelectorAll('.empty-row').forEach(node => node.remove());
+  for (const [index, row] of tlRows) if (!live.has(index)) { row.remove(); tlRows.delete(index); }
+  for (const event of events) {
+    let row = tlRows.get(event.i);
+    if (!row) { row = evNode(event); row.classList.add('in'); tlRows.set(event.i, row); }
+    list.appendChild(row);
   }
 }
 
-// ---------- modal: right now ----------
-function setNow(el, text){
-  if(el.textContent === text) return;
-  el.textContent = text;
-  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+// ---------- modal: right now and metadata ----------
+function setNow(element, value) {
+  if (element.textContent === value) return;
+  element.textContent = value; element.classList.remove('bump'); void element.offsetWidth; element.classList.add('bump');
 }
-function updateNow(t){
-  const evs = t.events || [];
+function updateNow(task) {
+  const events = Array.isArray(task.events) ? task.events : [];
   let say = '', tool = '';
-  for(const ev of evs){
-    if(!say && (ev.k==='say'||ev.k==='think')) say = (ev.k==='think' ? '(thinking) ' : '') + ev.label;
-    if(!tool && ev.k==='tool') tool = '\u2192 '+(ev.tool||'')+'('+(ev.label||'')+')';
-    if(say && tool) break;
+  for (const event of events) {
+    if (!say && (event.k === 'say' || event.k === 'think')) say = (event.k === 'think' ? '(thinking) ' : '') + (event.label || '');
+    if (!tool && event.k === 'tool') tool = '→ ' + (event.tool || '') + '(' + (event.label || '') + ')';
+    if (say && tool) break;
   }
-  if(t.status !== 'running' && !say) say = t.last || '';
-  setNow($('mnow'), say || '—');
-  setNow($('mtool'), tool || '—');
+  if (task.status !== 'running' && !say) say = task.last || '';
+  setNow($('mnow'), say || '—'); setNow($('mtool'), tool || '—');
 }
+function humanStatus(task) {
+  const human = task.human || {}, events = Array.isArray(task.events) ? task.events : [];
+  let progress = human.latest_progress || '';
+  if (!progress) {
+    const event = events.find(item => (item.k === 'say' || item.k === 'think' || item.k === 'final') && item.label);
+    progress = event ? event.label : '';
+  }
+  return {
+    current_action: human.current_action || task.last || 'no current action reported',
+    latest_progress: progress || 'no progress stated yet',
+    plan: human.plan || 'plan not stated yet',
+    plan_source: human.plan_source || null,
+  };
+}
+function updateHuman(task) {
+  const status = humanStatus(task);
+  setNow($('human-action'), status.current_action);
+  setNow($('human-progress'), status.latest_progress);
+  setNow($('human-plan'), status.plan);
+  $('human-source').textContent = status.plan_source ? 'plan source: ' + status.plan_source : 'plan not explicitly stated';
+}
+function hasUsage(task) {
+  const usage = task.usage || {};
+  return ['api_calls', 'input_tokens', 'output_tokens', 'reasoning_tokens', 'cache_read_tokens',
+    'cache_write_tokens', 'estimated_cost_usd', 'actual_cost_usd', 'cost_usd'].some(key =>
+    usage[key] != null && usage[key] !== '' && Number.isFinite(Number(usage[key])));
+}
+function updateUsage(task) {
+  const usage = task.usage || {}, basis = usage.cost_basis || task.cost_basis;
+  const items = [
+    ['API calls', fmtNumber(usage.api_calls)], ['Input tokens', fmtNumber(usage.input_tokens)],
+    ['Output tokens', fmtNumber(usage.output_tokens)], ['Reasoning tokens', fmtNumber(usage.reasoning_tokens)],
+    ['Cache read tokens', fmtNumber(usage.cache_read_tokens)], ['Cache write tokens', fmtNumber(usage.cache_write_tokens)],
+    ['Total tokens', fmtNumber(usage.total_tokens != null ? usage.total_tokens : task.tokens)],
+    ['Estimated cost', fmtCost(usage.estimated_cost_usd)], ['Actual cost', fmtCost(usage.actual_cost_usd)],
+    ['Cost summary', fmtCost(usage.cost_usd != null ? usage.cost_usd : task.cost, basis)],
+    ['Usage source', display(task.usage_source)], ['Usage model', display(task.usage_model)],
+    ['Usage provider', display(task.usage_provider)],
+  ];
+  $('usage-grid').replaceChildren(...items.map(item => metaItem(item[0], item[1])));
+  const available = hasUsage(task);
+  $('usage-note').textContent = available
+    ? (task.usage_source === 'session_model_usage' ? 'Aggregated from session_model_usage for this session.' : 'Local token/cost summary for this session.')
+    : (task.usage_source ? 'Session found, but no token or cost metrics were recorded.' : 'No local usage rows were found for this session.');
+  $('api-key-fallback').hidden = available;
+}
+function metaItem(label, value, className) {
+  const item = document.createElement('div'); item.className = 'meta-item';
+  const term = document.createElement('dt'); term.className = 'meta-label'; term.textContent = label;
+  const detail = document.createElement('dd'); detail.className = 'meta-value' + (className ? ' ' + className : '');
+  detail.textContent = value == null || value === '' ? 'unknown' : String(value);
+  if (value == null || value === '') detail.classList.add('unknown');
+  item.append(term, detail); return item;
+}
+function updateMetadata(task) {
+  const usage = task.usage || {}, unit = openUnit || {};
+  const delegation = unit.deleg || task.delegation_id;
+  const items = [
+    ['Status', statusLabel(task), statusKind(task) === 'failed' ? 'error' : statusKind(task) === 'done' ? 'ok' : ''],
+    ['Role', display(task.label)], ['Model', display(task.model)], ['Provider', display(task.provider)],
+    ['Subagent ID', display(task.subagent_id)], ['Delegation ID', display(delegation)],
+    ['Task index', display(task.id)], ['Session ID', display(task.session_id)],
+    ['Working directory', display(task.cwd)], ['Run origin', display(task.run_origin)], ['Outcome', display(task.outcome)],
+    ['Elapsed', fmtAge(task.elapsed)], ['Idle', fmtAge(task.age)],
+    ['Tool calls', fmtNumber(task.tools)], ['Results', fmtNumber(task.results)],
+    ['Errors', fmtNumber(task.fails), number(task.fails) ? 'error' : ''],
+    ['Input tokens', fmtNumber(usage.input_tokens)], ['Output tokens', fmtNumber(usage.output_tokens)],
+    ['Total tokens', fmtNumber(usage.total_tokens != null ? usage.total_tokens : task.tokens)],
+    ['Cache read', fmtNumber(usage.cache_read_tokens)], ['Cache write', fmtNumber(usage.cache_write_tokens)],
+    ['Reasoning', fmtNumber(usage.reasoning_tokens)], ['API calls', fmtNumber(usage.api_calls)],
+    ['Estimated cost', fmtCost(usage.estimated_cost_usd)], ['Actual cost', fmtCost(usage.actual_cost_usd)],
+    ['Cost summary', fmtCost(usage.cost_usd != null ? usage.cost_usd : task.cost, usage.cost_basis || task.cost_basis)],
+    ['Usage source', display(task.usage_source)], ['Usage model', display(task.usage_model)],
+    ['Usage provider', display(task.usage_provider)]
+  ];
+  $('metadata-grid').replaceChildren(...items.map(item => metaItem(item[0], item[1], item[2])));
+}
+function updateModal(task) {
+  openTask = task;
+  const kind = statusKind(task);
+  $('mrow').className = 'mrow ' + kind;
+  $('mstat').textContent = statusLabel(task); $('mrole').textContent = task.label || '';
+  $('mmeta').textContent = fmtAge(task.elapsed) + ' elapsed · ' + fmtNumber(task.tools) + ' tools · ' + fmtNumber(task.fails) + ' errors · idle ' + fmtAge(task.age);
+  $('mtitle').textContent = taskTitle(task); $('mgoal').textContent = task.goal || '(no goal text)';
+  updateMetadata(task); updateNow(task); updateHuman(task); updateUsage(task); updateChart(task); updateTimeline(task);
+  updateCopyButtons(task); updateLogLinks(task);
+}
+function openModal(key) {
+  const task = tasksByKey.get(key); if (!task) return;
+  lastFocus = document.activeElement; openKey = key; openUnit = taskUnits.get(key) || null;
+  rawGeneration++; tlRows.clear(); $('mtl').textContent = ''; $('mlog').textContent = ''; $('praw').open = false;
+  document.querySelector('.mwin').classList.remove('expanded');
+  $('expand-details').setAttribute('aria-pressed', 'false'); $('expand-details').textContent = 'Expand';
+  switchTab('overview');
+  $('modal').classList.add('open'); $('modal').setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
+  updateModal(task); $('mclose').focus();
+}
+function closeModal() {
+  if (!openKey) return;
+  openKey = null; openTask = null; openUnit = null; rawGeneration++;
+  $('modal').classList.remove('open'); $('modal').setAttribute('aria-hidden', 'true'); document.body.classList.remove('modal-open');
+  if (lastFocus && lastFocus.isConnected) lastFocus.focus(); lastFocus = null;
+}
+$('mclose').addEventListener('click', closeModal);
+$('modal').addEventListener('click', event => { if (event.target === $('modal')) closeModal(); });
+addEventListener('keydown', handleKeyboard);
+$('modal').addEventListener('keydown', event => {
+  if (event.key !== 'Tab') return;
+  const focusable = [...$('modal').querySelectorAll('button, summary, a[href], [tabindex="0"]')].filter(node => !node.disabled && node.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
 
-// ---------- modal: open/close/update ----------
-function updateModal(t){
-  openTask = t;
-  const cls = t.status==='running' ? 'running' : (t.fails ? 'failed' : 'done');
-  $('mrow').className = 'mrow ' + cls;
-  $('mstat').textContent = t.status==='running' ? 'working' : t.status==='completed' ? 'done' : t.status;
-  $('mmeta').innerHTML = `${fmtAge(t.elapsed)} elapsed · <b>${t.tools}</b> tool calls` +
-    (t.fails ? ` · <span class="bad">${t.fails} errors</span>` : '') + ` · idle ${fmtAge(t.age)}`;
-  $('mtitle').textContent = t.name || t.label;
-  $('mrole').textContent = t.label || '';
-  $('mgoal').textContent = t.goal || '(no goal text)';
-  updateNow(t); updateChart(t); updateTimeline(t);
+// Raw log is fetched only while its details panel is open, and stale responses are ignored.
+async function loadRaw(fresh) {
+  if (!openTask || !$('praw').open) return;
+  const generation = ++rawGeneration, key = openKey, task = openTask;
+  if (!task.log) { $('mlog').textContent = 'no transcript copy'; return; }
+  if (fresh) $('mlog').textContent = 'loading…';
+  try {
+    const response = await fetch(task.log, {cache: 'no-store'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const body = await response.text();
+    if (generation === rawGeneration && key === openKey) $('mlog').textContent = body;
+  } catch (error) {
+    if (generation === rawGeneration && key === openKey) $('mlog').textContent = 'log unavailable: ' + error;
+  }
 }
-function openModal(key){
-  openKey = key;
-  tlRows.clear(); $('mtl').textContent = ''; $('mlog').textContent = ''; $('praw').open = false;
-  $('modal').classList.add('open');
-  const t = tasksByKey[key];
-  if(t) updateModal(t);
-}
-function closeModal(){ openKey = null; openTask = null; $('modal').classList.remove('open'); }
-$('mclose').onclick = closeModal;
-$('modal').addEventListener('click', e => { if(e.target.id==='modal') closeModal(); });
-addEventListener('keydown', e => { if(e.key==='Escape' && openKey) closeModal(); });
+$('praw').addEventListener('toggle', () => { if ($('praw').open) loadRaw(true); });
+setInterval(() => { if (!paused && activeTab === 'raw' && openKey && $('praw').open) loadRaw(false); }, 2000);
 
-// raw log fallback: only fetched while the <details> is open
-async function loadRaw(fresh){
-  if(!openTask || !$('praw').open) return;
-  if(!openTask.log){ $('mlog').textContent = 'no transcript copy'; return; }
-  if(fresh) $('mlog').textContent = 'loading…';
-  try{
-    const r = await fetch(openTask.log, {cache:'no-store'});
-    $('mlog').textContent = await r.text();
-  }catch(e){ $('mlog').textContent = 'log unavailable: '+e; }
+// ---------- board: ingest, filter, render ----------
+function ingest(data) {
+  latestUnits = Array.isArray(data.units) ? data.units : [];
+  latestEntries = []; tasksByKey.clear(); taskUnits.clear();
+  latestUnits.forEach((unit, unitIndex) => {
+    const tasks = Array.isArray(unit.tasks) ? unit.tasks : [];
+    tasks.forEach(task => {
+      const key = taskKey(unit, task);
+      latestEntries.push({unit, unitIndex, task, key}); tasksByKey.set(key, task); taskUnits.set(key, unit);
+      if (!hist.has(key)) hist.set(key, []);
+      const values = hist.get(key); values.push(number(task.tools)); if (values.length > 32) values.shift();
+    });
+  });
 }
-$('praw').addEventListener('toggle', () => { if($('praw').open) loadRaw(true); });
-rawTimer = setInterval(() => { if(openKey && $('praw').open) loadRaw(false); }, 2000);
-
-// ---------- board ----------
-async function tick(){
-  let d = null, ok = false;
-  try{ const r = await fetch('agents-state.json',{cache:'no-store'}); d = await r.json(); ok = true; }catch(e){}
-  const live = $('live');
-  live.classList.toggle('on', ok);
-  live.lastChild.textContent = ok ? ('live · updated '+new Date().toLocaleTimeString()) : 'bridge offline';
-  if(!ok || !d) return;
-  const m = $('main');
-  const units = d.units || [];
-  if(!units.length){ m.innerHTML = '<div class="empty">no delegations in flight</div>'; return; }
-  const html = units.map(u=>{
-    const total = u.tasks.length, done = u.tasks.filter(t=>t.status!=='running').length;
-    const cards = u.tasks.map(t=>{
-      const cls = t.status!=='running' ? (t.fails?'failed':'done') : 'running';
-      const key = u.deleg+':'+t.id;
-      tasksByKey[key] = t;
-      if(!hist[key]) hist[key] = [];
-      const h = hist[key]; h.push(t.tools); if(h.length>26) h.shift();
-      const max = Math.max(...h,1);
-      let bars = '';
-      for(let i=0;i<h.length;i++){
-        const delta = h[i]-(i?h[i-1]:0), hot = delta>0;
-        const fin = t.status!=='running' && i>=h.length-2;
-        bars += `<i class="${fin?'end':hot?'hot':''}" style="opacity:${hot&&!fin?Math.max(.25,delta/max):''}"></i>`;
-      }
-      const age = fmtAge(t.age);
-      return `<div class="card ${cls}" data-k="${esc(key)}">
-        <div class="row1"><span class="dot"></span>${t.label?`<span class="tag">${esc(t.label)}</span>`:''}<span class="status">${t.status==='running'?'working':t.status==='completed'?'done ✓':esc(t.status)}</span></div>
-        <div class="title">${esc(t.name||t.label)}</div>
-        <div class="meta"><span><span class="n">${t.tools}</span> tool calls</span><span>idle <span class="n">${age}</span></span>${t.fails?`<span style="color:var(--err)"><span class="n">${t.fails}</span> errors</span>`:''}</div>
-        <div class="last">${esc(t.last||'')}</div>
-        <div class="bars">${bars}</div>
-        <span class="hint">open →</span>
-      </div>`;
-    }).join('');
-    return `<section class="unit"><div class="uhead"><b>${esc(u.deleg)}</b><span>started ${esc(u.started)}</span><span>${done}/${total} finished${u.hidden?' · '+u.hidden+' aged out':''}</span></div><div class="cards">${cards}</div></section>`;
+function sparkline(task, key) {
+  const values = hist.get(key) || [number(task.tools)];
+  const padded = Array(Math.max(0, 16 - values.length)).fill(0).concat(values);
+  const max = Math.max(...padded, 1);
+  const bars = padded.map((value, index) => {
+    const previous = index ? padded[index - 1] : 0, delta = Math.max(0, value - previous);
+    const height = delta ? Math.max(8, Math.round(delta / max * 100)) : 4;
+    const kind = delta ? (statusKind(task) === 'failed' ? 'failed' : 'hot') : '';
+    return '<i class="' + kind + '" style="height:' + height + '%"></i>';
   }).join('');
-  m.innerHTML = html;
-  m.querySelectorAll('.card').forEach(c => c.onclick = () => openModal(c.dataset.k));
-  if(openKey && tasksByKey[openKey]) updateModal(tasksByKey[openKey]);  // refresh in place
+  return '<div class="sparkline" role="img" aria-label="Tool activity sparkline; ' + esc(fmtNumber(task.tools)) + ' total calls">' + bars + '</div>';
 }
-buildChart();
-setInterval(tick, 1500); tick();
+function usageTotal(task) {
+  const usage = task.usage || {};
+  return usage.total_tokens != null ? usage.total_tokens : task.tokens;
+}
+function usageCost(task) {
+  const usage = task.usage || {};
+  return usage.cost_usd != null ? usage.cost_usd : task.cost;
+}
+function cardHtml(entry) {
+  const {unit, task, key} = entry, kind = statusKind(task), title = taskTitle(task), human = humanStatus(task);
+  const model = display(task.model), provider = display(task.provider);
+  const delegation = unit.deleg || task.delegation_id || 'unknown';
+  const ids = [
+    task.subagent_id ? '<span>subagent <b>' + esc(task.subagent_id) + '</b></span>' : '',
+    '<span>delegation <b>' + esc(delegation) + '</b></span>',
+    task.session_id ? '<span>session <b>' + esc(task.session_id) + '</b></span>' : ''
+  ].join('');
+  const basis = (task.usage && task.usage.cost_basis) || task.cost_basis;
+  return '<article class="card ' + kind + '" data-k="' + esc(key) + '" tabindex="0" role="button" aria-label="Open details for ' + esc(title) + '">' +
+    '<div class="card-top"><span class="dot" aria-hidden="true"></span><span class="tag">' + esc(task.label || 'task') + '</span><span class="status-pill ' + kind + '">' + esc(statusLabel(task)) + '</span></div>' +
+    '<h3 class="title">' + esc(title) + '</h3>' +
+    '<div class="card-meta">' +
+      '<span class="metric"><b>' + esc(fmtNumber(task.tools)) + '</b><small>tools</small></span>' +
+      '<span class="metric"><b>' + esc(fmtNumber(task.results)) + '</b><small>results</small></span>' +
+      '<span class="metric' + (number(task.fails) ? ' error-count' : '') + '"><b>' + esc(fmtNumber(task.fails)) + '</b><small>errors</small></span>' +
+      '<span class="metric"><b>' + esc(fmtAge(task.elapsed)) + '</b><small>elapsed</small></span>' +
+      '<span class="metric"><b>' + esc(fmtAge(task.age)) + '</b><small>idle</small></span>' +
+    '</div>' +
+    '<div class="identity"><span class="chip model">' + esc(model) + '</span><span class="chip provider">' + esc(provider) + '</span></div>' +
+    '<div class="ids">' + ids + '</div>' +
+    '<div class="card-usage"><span>API calls <b>' + esc(fmtNumber(task.usage && task.usage.api_calls)) + '</b></span><span>tokens <b>' + esc(fmtNumber(usageTotal(task))) + '</b></span><span>cost <b>' + esc(fmtCost(usageCost(task), basis)) + '</b></span></div>' +
+    '<div class="action human-card"><span class="action-label">what am I doing right now?</span>' +
+      '<p><b>current action</b> ' + esc(human.current_action) + '</p>' +
+      '<p><b>latest thought / progress</b> ' + esc(human.latest_progress) + '</p>' +
+      '<p><b>plan / next step</b> ' + esc(human.plan) + '</p></div>' +
+    '<div class="activity"><div class="activity-head"><span>activity</span><span>' + esc(fmtNumber(task.tools)) + ' total</span></div>' + sparkline(task, key) + '</div>' +
+    '<div class="card-footer"><span class="cwd">' + (task.cwd ? 'cwd ' + esc(task.cwd) : 'cwd unknown') + '</span><span class="open-hint">inspect →</span></div></article>';
+}
+
+function renderStats() {
+  const counts = {running: 0, done: 0, failed: 0, tools: 0, errors: 0};
+  for (const entry of latestEntries) {
+    counts[statusKind(entry.task)]++; counts.tools += number(entry.task.tools); counts.errors += number(entry.task.fails);
+  }
+  $('stat-active').textContent = counts.running; $('stat-done').textContent = counts.done;
+  $('stat-failed').textContent = counts.failed; $('stat-tools').textContent = fmtNumber(counts.tools); $('stat-errors').textContent = fmtNumber(counts.errors);
+}
+function setOptions(select, values, allLabel) {
+  const current = select.value;
+  const options = [{value: 'all', label: allLabel}].concat(values.map(value => ({value, label: value})));
+  select.replaceChildren(...options.map(option => { const node = document.createElement('option'); node.value = option.value; node.textContent = option.label; return node; }));
+  if (options.some(option => option.value === current)) select.value = current;
+}
+function renderFilterOptions() {
+  const roles = [...new Set(latestEntries.map(entry => entry.task.label || 'task'))].sort();
+  const models = [...new Set(latestEntries.map(entry => display(entry.task.model)))].sort();
+  setOptions($('role-filter'), roles, 'All roles'); setOptions($('model-filter'), models, 'All models');
+}
+function matchesFilters(entry) {
+  const task = entry.task, query = $('search').value.trim().toLowerCase();
+  if ($('status-filter').value !== 'all' && statusKind(task) !== $('status-filter').value) return false;
+  if ($('role-filter').value !== 'all' && (task.label || 'task') !== $('role-filter').value) return false;
+  if ($('model-filter').value !== 'all' && display(task.model) !== $('model-filter').value) return false;
+  if (!query) return true;
+  const haystack = [taskTitle(task), task.name, task.goal, task.last, task.label, task.model, task.provider,
+    task.subagent_id, task.session_id, task.cwd, entry.unit.deleg,
+    task.human && task.human.current_action, task.human && task.human.latest_progress, task.human && task.human.plan].join(' ').toLowerCase();
+  return haystack.includes(query);
+}
+function renderBoard() {
+  renderStats(); renderFilterOptions();
+  const visible = sortEntries(latestEntries.filter(matchesFilters));
+  $('result-count').textContent = 'showing ' + visible.length + ' of ' + latestEntries.length + ' agents';
+  $('board').setAttribute('aria-busy', 'false');
+  if (!latestEntries.length) {
+    $('board').innerHTML = '<div class="empty">no delegations in flight</div>'; return;
+  }
+  if (!visible.length) {
+    $('board').innerHTML = '<div class="empty">no agents match these filters · clear filters to see the full board</div>'; return;
+  }
+  const groups = new Map();
+  for (const entry of visible) {
+    if (!groups.has(entry.unitIndex)) groups.set(entry.unitIndex, {unit: entry.unit, entries: []});
+    groups.get(entry.unitIndex).entries.push(entry);
+  }
+  $('board').innerHTML = [...groups.values()].map(group => {
+    const unit = group.unit, tasks = Array.isArray(unit.tasks) ? unit.tasks : [];
+    const finished = tasks.filter(task => statusKind(task) !== 'running').length;
+    const progress = tasks.length ? Math.round(finished / tasks.length * 100) : 0;
+    const hidden = number(unit.hidden) ? ' · ' + number(unit.hidden) + ' aged out' : '';
+    return '<section class="unit"><div class="unit-head"><div class="unit-identity"><span class="unit-kicker">delegation</span><b>' + esc(unit.deleg) + '</b></div><span>started ' + esc(unit.started || 'unknown') + '</span>' +
+      '<span class="unit-count">' + finished + '/' + tasks.length + ' finished' + hidden + '</span></div><div class="unit-progress" aria-hidden="true"><i style="width:' + progress + '%"></i></div><div class="cards">' +
+      group.entries.map(cardHtml).join('') + '</div></section>';
+  }).join('');
+}
+function renderCurrent() { renderBoard(); }
+$('search').addEventListener('input', renderCurrent);
+for (const id of ['status-filter', 'role-filter', 'model-filter', 'sort-by']) $(id).addEventListener('change', renderCurrent);
+$('clear-filters').addEventListener('click', () => {
+  $('search').value = ''; $('status-filter').value = 'all'; $('role-filter').value = 'all'; $('model-filter').value = 'all'; $('sort-by').value = 'recent'; renderCurrent();
+});
+$('board').addEventListener('click', event => { const card = event.target.closest('.card'); if (card) openModal(card.dataset.k); });
+$('board').addEventListener('keydown', event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.classList.contains('card')) {
+    event.preventDefault(); openModal(event.target.dataset.k);
+  }
+});
+
+async function tick() {
+  if (paused) { $('live-text').textContent = 'paused · snapshot frozen'; return; }
+  if (ticking) return; ticking = true;
+  let data = null, ok = false;
+  try {
+    try {
+      const response = await fetch('agents-state.json', {cache: 'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      data = await response.json(); ok = true;
+    } catch (error) {}
+    const live = $('live'); live.classList.toggle('on', ok); live.classList.toggle('stale', !ok && latestEntries.length > 0);
+    $('live-text').textContent = ok ? 'live · polling' : latestEntries.length ? 'bridge offline · last snapshot' : 'bridge offline';
+    if (ok && data) {
+      latestState = data; $('export-state').disabled = false;
+      ingest(data); renderCurrent();
+      if (openKey && tasksByKey.has(openKey)) {
+        openUnit = taskUnits.get(openKey) || openUnit;
+        updateModal(tasksByKey.get(openKey));
+      }
+      const epoch = Number(data.updated);
+      const date = epoch && Number.isFinite(epoch) ? new Date(epoch * 1000) : new Date();
+      $('updated').textContent = 'updated ' + date.toLocaleTimeString();
+    } else if (!latestEntries.length) $('updated').textContent = 'waiting for a valid snapshot';
+  } catch (error) {
+    // Keep the last good board visible if a malformed snapshot or DOM update fails.
+    $('live').classList.remove('on'); $('live').classList.add('stale');
+    $('live-text').textContent = latestEntries.length ? 'bridge stale · last snapshot' : 'bridge offline';
+  } finally {
+    ticking = false;
+  }
+}
+// ---------- mission control: sorting, actions, tabs, and shortcuts ----------
+function sortEntries(entries) {
+  const mode = $('sort-by').value, rank = {running: 0, failed: 1, done: 2};
+  const byTitle = (a, b) => taskTitle(a.task).localeCompare(taskTitle(b.task));
+  return [...entries].sort((a, b) => {
+    const at = a.task, bt = b.task;
+    if (mode === 'title') return byTitle(a, b);
+    if (mode === 'tools') return number(bt.tools) - number(at.tools) || byTitle(a, b);
+    if (mode === 'elapsed') {
+      const av = at.elapsed == null ? -Infinity : number(at.elapsed), bv = bt.elapsed == null ? -Infinity : number(bt.elapsed);
+      return bv - av || byTitle(a, b);
+    }
+    if (mode === 'status') return (rank[statusKind(at)] ?? 3) - (rank[statusKind(bt)] ?? 3) || byTitle(a, b);
+    const av = at.age == null ? Infinity : number(at.age), bv = bt.age == null ? Infinity : number(bt.age);
+    return av - bv || byTitle(a, b);
+  });
+}
+function setPaused(value) {
+  paused = Boolean(value);
+  const button = $('pause-updates');
+  button.setAttribute('aria-pressed', String(paused)); button.textContent = paused ? 'Resume updates' : 'Pause updates';
+  if (paused) {
+    $('live').classList.remove('on'); $('live').classList.add('stale'); $('live-text').textContent = 'paused · snapshot frozen';
+  } else {
+    $('live').classList.remove('stale'); tick();
+  }
+}
+function exportState() {
+  if (!latestState) return;
+  const blob = new Blob([JSON.stringify(latestState, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob), link = document.createElement('a'), button = $('export-state');
+  link.href = url; link.download = 'dxvidak-agents-state.json'; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const label = button.dataset.label || button.textContent; button.dataset.label = label; button.textContent = 'Exported ✓';
+  setTimeout(() => { button.textContent = label; }, 1200);
+}
+async function copyText(text, button) {
+  if (!text || !button) return;
+  const label = button.dataset.label || button.textContent; button.dataset.label = label; button.dataset.copyStatus = 'pending';
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); copied = true; } catch (error) {}
+  }
+  if (!copied) {
+    const area = document.createElement('textarea'); area.value = text; area.setAttribute('readonly', '');
+    area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select();
+    try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+    area.remove();
+  }
+  button.textContent = copied ? 'Copied ✓' : 'Copy failed';
+  button.dataset.copyStatus = copied ? 'copied' : 'failed';
+  setTimeout(() => { button.dataset.copyStatus = ''; button.textContent = label; }, 1200);
+}
+function updateCopyButtons(task) {
+  const unit = openUnit || {}, values = {
+    subagent_id: task.subagent_id, session_id: task.session_id,
+    delegation_id: unit.deleg || task.delegation_id,
+  };
+  for (const button of document.querySelectorAll('[data-copy-field]')) {
+    const value = values[button.dataset.copyField];
+    if (!button.dataset.label) button.dataset.label = button.textContent;
+    button.disabled = !value; button.dataset.value = value || ''; if (!button.dataset.copyStatus) button.textContent = button.dataset.label;
+  }
+}
+function updateLogLinks(task) {
+  for (const id of ['open-log', 'download-log']) {
+    const link = $(id);
+    if (task.log) { link.href = task.log; link.hidden = false; }
+    else { link.hidden = true; link.removeAttribute('href'); }
+  }
+}
+function switchTab(name, focus) {
+  const names = ['overview', 'activity', 'usage', 'raw']; if (!names.includes(name)) return;
+  activeTab = name;
+  for (const button of document.querySelectorAll('[data-tab]')) {
+    const selected = button.dataset.tab === name;
+    button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+  }
+  for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+  if (name === 'raw' && openTask) { $('praw').open = true; loadRaw(true); }
+  if (focus) $('tab-' + name).focus();
+}
+function toggleDetails() {
+  const expanded = document.querySelector('.mwin').classList.toggle('expanded'), button = $('expand-details');
+  button.setAttribute('aria-pressed', String(expanded)); button.textContent = expanded ? 'Collapse' : 'Expand';
+}
+function toggleShortcuts(force) {
+  const help = $('shortcut-help'), show = typeof force === 'boolean' ? force : help.hidden;
+  help.hidden = !show; $('shortcuts-toggle').setAttribute('aria-expanded', String(show));
+}
+function handleKeyboard(event) {
+  if (event.key === 'Escape') {
+    if (openKey) { event.preventDefault(); closeModal(); }
+    else if (!$('shortcut-help').hidden) { event.preventDefault(); toggleShortcuts(false); }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = (event.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea' || event.target.isContentEditable) return;
+  if (event.key === '/') { event.preventDefault(); $('search').focus(); return; }
+  if (event.key === '?') { event.preventDefault(); toggleShortcuts(); return; }
+  const key = event.key.toLowerCase();
+  if (key === 'p') { event.preventDefault(); setPaused(!paused); return; }
+  if (key === 'e') { event.preventDefault(); exportState(); return; }
+  if (openKey && key === 'd') { event.preventDefault(); toggleDetails(); return; }
+  if (openKey && ['1', '2', '3', '4'].includes(event.key)) {
+    event.preventDefault(); switchTab(['overview', 'activity', 'usage', 'raw'][Number(event.key) - 1], true);
+  }
+}
+
+$('pause-updates').addEventListener('click', () => setPaused(!paused));
+$('export-state').addEventListener('click', exportState);
+$('shortcuts-toggle').addEventListener('click', () => toggleShortcuts());
+$('expand-details').addEventListener('click', toggleDetails);
+for (const button of document.querySelectorAll('[data-tab]')) button.addEventListener('click', () => switchTab(button.dataset.tab));
+for (const button of document.querySelectorAll('[data-copy-field]')) button.addEventListener('click', () => copyText(button.dataset.value, button));
+document.querySelector('.tab-list').addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault(); const names = ['overview', 'activity', 'usage', 'raw'];
+  const current = names.indexOf(activeTab), direction = event.key === 'ArrowRight' ? 1 : -1;
+  switchTab(names[(current + direction + names.length) % names.length], true);
+});
+
+buildChart(); setInterval(tick, 1500); tick();
+
 </script>
 </body>
 </html>

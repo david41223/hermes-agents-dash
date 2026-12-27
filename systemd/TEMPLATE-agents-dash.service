@@ -1,4 +1,4 @@
-# 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash.service > ~/.config/systemd/user/agents-dash.service   (adjust paths if the repo is not at ~/hermes-agents-dash)
+# 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash.service > ~/.config/systemd/user/agents-dash.service   (repo path: ~/Desktop/hermes-agents-dash)
 # 2. systemctl --user daemon-reload && systemctl --user enable --now agents-dash.service
 # 3. loginctl enable-linger $USER   # without this the bridge stops when your last login session ends
 [Unit]
@@ -7,7 +7,7 @@ After=local-fs.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /home/__USER__/hermes-agents-dash/scripts/agents-dash.py /home/__USER__/hermes-agents-dash/dashboard/agents-state.json 1 forever
+ExecStart=/usr/bin/python3 /home/__USER__/Desktop/hermes-agents-dash/scripts/agents-dash.py /home/__USER__/Desktop/hermes-agents-dash/dashboard/agents-state.json 1 forever
 Restart=on-failure
 RestartSec=5
 Nice=10

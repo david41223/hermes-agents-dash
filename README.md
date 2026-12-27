@@ -20,12 +20,12 @@ gateway transcripts  ->  python bridge  ->  static html polling json
 ```
 
 - the gateway appends transcripts to `$HERMES_HOME/cache/delegation/live/deleg_*/` — a `manifest.json` plus `task-N.log` files with `HH:MM:SS kind | content` lines.
-- `scripts/agents-dash.py` parses them into `agents-state.json` and copies each raw transcript next to it (for the modal's raw-log view).
+- `scripts/agents-dash.py` parses them into `dashboard/agents-state.json` and copies each raw transcript into `dashboard/logs/` (for the modal's raw-log view).
 - `dashboard/dashboard.html` polls that json and repaints. the page never touches your files directly; if the bridge dies, you see a "bridge offline" light.
 
 ## quickstart
 
-two terminals, from the repo root. this assumes hermes is delegating something right now:
+two terminals, from the repo root at `~/Desktop/hermes-agents-dash`. this assumes hermes is delegating something right now:
 
 ```sh
 # terminal 1: the bridge (poll every 1s, keep serving after the last agent finishes)
@@ -37,7 +37,7 @@ python3 -m http.server 8777 --directory dashboard --bind 127.0.0.1
 
 then open `http://127.0.0.1:8777/dashboard.html`.
 
-args: `argv[1]` = where to write the state json (default: next to the script), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. `--live-dir DIR` reads transcripts from DIR; `$HERMES_HOME` moves the `~/.hermes` default. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
+args: `argv[1]` = where to write the state json (the repo quickstart uses `dashboard/agents-state.json`), `argv[2]` = poll seconds. mode words: `forever` keeps serving after everything finishes, `once` writes a single snapshot and exits. `--live-dir DIR` reads transcripts from DIR; `$HERMES_HOME` moves the `~/.hermes` default. the bridge writes nothing outside the state file, its `logs/` copy dir, and reading transcripts.
 
 ## see it work immediately
 
@@ -71,7 +71,7 @@ one gotcha: user units die when your last login session ends. keep them running 
 loginctl enable-linger $USER
 ```
 
-the templates assume the repo lives at `~/hermes-agents-dash`. adjust the `ExecStart` / `WorkingDirectory` paths if yours does not.
+the templates assume the repo lives at `~/Desktop/hermes-agents-dash`. adjust the `ExecStart` / `WorkingDirectory` paths if yours does not.
 
 ## limits
 
@@ -88,10 +88,13 @@ all of these are true, on purpose or by nature. read them before depending on th
 ## layout
 
 ```
-scripts/agents-dash.py    the bridge (stdlib only)
-dashboard/dashboard.html  the page (vanilla html + js, no assets)
-systemd/                  template --user units
-samples/live/             one fixture delegation for the instant demo
+scripts/agents-dash.py       the bridge (stdlib only)
+dashboard/dashboard.html     the page (vanilla html + js)
+dashboard/assets/            local fonts and hero artwork used by the page
+dashboard/agents-state.json  runtime state (generated; ignored by git)
+dashboard/logs/              raw transcript mirrors (generated; ignored by git)
+systemd/                     template --user units
+samples/live/                one fixture delegation for the instant demo
 ```
 
 ## license

@@ -1,4 +1,4 @@
-# 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash-http.service > ~/.config/systemd/user/agents-dash-http.service   (adjust paths if the repo is not at ~/hermes-agents-dash)
+# 1. sed "s/__USER__/$USER/" systemd/TEMPLATE-agents-dash-http.service > ~/.config/systemd/user/agents-dash-http.service   (repo path: ~/Desktop/hermes-agents-dash)
 # 2. systemctl --user daemon-reload && systemctl --user enable --now agents-dash-http.service
 # 3. loginctl enable-linger $USER   # binds 127.0.0.1 on purpose; read the LIMITS section of the README before changing that
 [Unit]
@@ -7,7 +7,7 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/__USER__/hermes-agents-dash/dashboard
+WorkingDirectory=/home/__USER__/Desktop/hermes-agents-dash/dashboard
 ExecStart=/usr/bin/python3 -m http.server 8777 --bind 127.0.0.1
 Restart=on-failure
 RestartSec=5
